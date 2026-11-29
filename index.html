@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Financial Tracker</title>
+<meta name="description" content="A personal money tracker: accounts, transfers, net worth and monthly statements.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap">
+<style>
+/* Layout: a passbook-like phone app with two panels (My Money, Transfers) and a bottom tab bar. */
+:root {
+  --bg: #eef2f0;
+  --paper: #ffffff;
+  --ink: #15211d;
+  --muted: #5d6b66;
+  --line: #d5ddd9;
+  --grid: #e4eae7;
+  --jade: #0f6b57;
+  --jade-ink: #ffffff;
+  --in: #137a43;
+  --out: #b23a2b;
+  --soft: #e3ebe7;
+  --warn-bg: #fff4dc;
+  --warn-ink: #6b4a00;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
+  --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --c9: #0097a7; --c10: #8d6e63; --c11: #3f51b5; --c12: #9e9d24; --c-other: #a3aaa7;
+  --display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --figures: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1513; --paper: #172120; --ink: #e6eeea; --muted: #97a6a0; --line: #2a3734; --grid: #24302d;
+    --jade: #3fbf9b; --jade-ink: #06201a; --in: #5dd394; --out: #ff8a78; --soft: #1f2b29;
+    --warn-bg: #3a2e12; --warn-ink: #f5d58a;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --c9: #26b5c4; --c10: #b08d80; --c11: #7986cb; --c12: #c0bf3a; --c-other: #5d6663;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1513; --paper: #172120; --ink: #e6eeea; --muted: #97a6a0; --line: #2a3734; --grid: #24302d;
+  --jade: #3fbf9b; --jade-ink: #06201a; --in: #5dd394; --out: #ff8a78; --soft: #1f2b29;
+  --warn-bg: #3a2e12; --warn-ink: #f5d58a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+  --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --c9: #26b5c4; --c10: #b08d80; --c11: #7986cb; --c12: #c0bf3a; --c-other: #5d6663;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.num { font-family: var(--figures); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--jade); outline-offset: 2px; }
+.view { display: flex; flex-direction: column; gap: 18px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 20; background: var(--bg); margin-top: -16px; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 10px;
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax -1px); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 1.05rem; white-space: nowrap; }
+header .month { gap: 2px; }
+header .month button { width: 32px; height: 32px; }
+header .month span { min-width: 0; padding: 0 2px; font-size: 0.92rem; }
+.month { display: flex; align-items: center; gap: 4px; }
+.month button { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font-size: 1.1rem; }
+.month span { min-width: 110px; text-align: center; font-weight: 700; }
+
+.status { font-size: 0.82rem; color: var(--muted); }
+.status.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 8px 12px; border-radius: 10px; }
+
+.band { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.band .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.85; font-weight: 600; }
+.band .val { font-size: 1.1rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.band .big { grid-column: 1 / -1; }
+.band .big .val { font-size: 2rem; }
+.band .rule { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.band .rule .val { font-size: 1.5rem; }
+.band .hint { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); margin-top: -4px; }
+.band .pos, .band .pos .label { color: var(--in); }
+.band .neg, .band .neg .label { color: var(--out); }
+.band .label { opacity: 1; }
+
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--soft); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { text-align: center; padding: 9px 6px; border-radius: 9px; font-weight: 700; cursor: pointer; color: var(--muted); font-size: 0.92rem; }
+.seg input:checked + label { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.seg input#dir-out:checked + label { color: var(--out); }
+.seg input#dir-in:checked + label { color: var(--in); }
+.seg input:focus-visible + label { outline: 3px solid var(--jade); outline-offset: 1px; }
+.seg.small label { padding: 6px 10px; font-size: 0.8rem; }
+
+.amount { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--line); padding-bottom: 4px; }
+.amount:focus-within { border-color: var(--jade); }
+.amount span { font-family: var(--figures); font-weight: 600; color: var(--muted); font-size: 1.3rem; }
+.amount input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--figures); font-size: 2rem; font-weight: 600; padding: 4px 0; outline: none; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.field input, .field select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+.field.full { grid-column: 1 / -1; }
+.field small { color: var(--muted); font-size: 0.75rem; }
+.err { color: var(--out); font-size: 0.85rem; font-weight: 600; }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 700; cursor: pointer; }
+.btn.primary { background: var(--jade); color: var(--jade-ink); flex: 1; }
+.btn.ghost { background: var(--soft); }
+.btn.danger { background: transparent; color: var(--out); border: 1px solid var(--out); }
+.btn.small { padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+
+.group-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.82rem; color: var(--ink); font-weight: 700; padding: 8px 10px; margin-top: 12px; border-radius: 9px; background: color-mix(in srgb, var(--jade) 20%, var(--paper)); gap: 8px; }
+.group-head:first-child { margin-top: 0; }
+.group-head .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; width: 100%; cursor: pointer; align-items: center; }
+.row:hover, .row.editing { background: var(--soft); }
+.row .cat { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.row .meta { grid-column: 1; font-size: 0.8rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.row .amt { grid-row: 1 / span 2; grid-column: 2; font-weight: 600; text-align: right; }
+.amt.in { color: var(--in); }
+.amt.out { color: var(--out); }
+.amt.move { color: var(--ink); }
+.stale { color: var(--warn-ink); background: var(--warn-bg); border-radius: 6px; padding: 0 5px; }
+
+.empty { border: 1px dashed var(--line); border-radius: 14px; padding: 16px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+
+/* charts */
+.pie-wrap { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+@media (max-width: 520px) { .pie-wrap { grid-template-columns: 1fr; justify-items: center; } }
+.pie { width: 150px; height: 150px; display: block; }
+.pie text { fill: var(--ink); font-family: var(--figures); }
+.pie .sub { fill: var(--muted); font-family: var(--body); }
+.legend { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; }
+.leg { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: baseline; font-size: 0.86rem; }
+.leg .sw { width: 12px; height: 12px; border-radius: 4px; align-self: center; }
+.leg .name { min-width: 0; overflow-wrap: anywhere; }
+.leg .v { text-align: right; }
+.leg .v small { color: var(--muted); display: block; font-size: 0.75rem; }
+.seg-arc { transition: opacity 0.15s; }
+.pie:hover .seg-arc { opacity: 0.55; }
+.pie .seg-arc:hover { opacity: 1; }
+.pie-wrap.big { grid-template-columns: 1fr; justify-items: center; gap: 18px; }
+.pie-wrap.big .pie { width: min(270px, 100%); height: auto; aspect-ratio: 1; }
+.pie .pct { fill: #fff; font-weight: 700; paint-order: stroke; stroke: rgba(0,0,0,0.28); stroke-width: 2.2px; stroke-linejoin: round; pointer-events: none; }
+.legend.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.legend.two .leg { grid-template-columns: 12px 1fr; row-gap: 2px; }
+.legend.two .leg .v { grid-column: 2; text-align: left; font-size: 0.84rem; }
+.legend.two .leg .v small { display: inline; margin-left: 6px; }
+
+.progress { height: 12px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--jade); border-radius: 999px; }
+.st-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 2px; }
+.st-figs > div { min-width: 0; }
+.st-figs .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 600; }
+.st-figs .v { font-size: 1.15rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.st-figs .st-big { grid-column: 1 / -1; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.st-figs .st-big .v { font-size: 2rem; }
+.st-figs .pos { color: var(--in); }
+.st-figs .neg { color: var(--out); }
+.ef-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ef-figs div { min-width: 0; }
+.ef-figs .label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.ef-figs .v { font-weight: 600; overflow-wrap: anywhere; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.pill.good { background: color-mix(in srgb, var(--in) 15%, transparent); color: var(--in); }
+.pill.mid { background: var(--warn-bg); color: var(--warn-ink); }
+.pill.low { background: color-mix(in srgb, var(--out) 14%, transparent); color: var(--out); }
+
+.line-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.line-chart text { fill: var(--muted); font-size: 11px; font-family: var(--figures); }
+.line-chart .gridl { stroke: var(--grid); stroke-width: 1; }
+.line-chart .ln { stroke: var(--jade); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.line-chart .area { fill: color-mix(in srgb, var(--jade) 12%, transparent); }
+.line-chart .dot { fill: var(--jade); stroke: var(--paper); stroke-width: 2; }
+.line-chart .hit { fill: transparent; cursor: default; }
+.chart-tip { font-size: 0.82rem; color: var(--muted); min-height: 1.2em; }
+
+.export-out { width: 100%; min-height: 120px; font-family: var(--figures); font-size: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px; }
+
+/* bottom tabs */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+nav.tabs .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+nav.tabs a { text-align: center; text-decoration: none; color: var(--muted); font-weight: 700; font-size: 0.82rem; padding: 8px 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.leg .name small { display: block; color: var(--muted); font-size: 0.75rem; }
+.up, .leg .name small.up { color: var(--out); }
+.down, .leg .name small.down { color: var(--in); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.kv:last-child { border-bottom: 0; }
+.kv span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.flow { font-size: 1.05rem; padding: 6px 12px; }
+.acct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.acct { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--bg); text-align: left; display: flex; flex-direction: column; gap: 10px; cursor: pointer; min-width: 0; }
+.acct:hover, .acct.editing { border-color: var(--jade); }
+.acct .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.acct .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #ffffff; flex: none; }
+.acct .ico svg { width: 21px; height: 21px; }
+.acct .ico.txt { font-family: var(--display); font-weight: 800; font-size: 0.66rem; letter-spacing: 0.02em; }
+.acct .ico.logo { background: transparent !important; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.acct .ico.logo img { width: 38px; height: 38px; display: block; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 12px 4px 4px; font-family: var(--body); font-weight: 600; font-size: 0.86rem; cursor: pointer; color: var(--ink); max-width: 100%; }
+.pick button span.t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick button[aria-pressed="true"] { border-color: var(--jade); background: color-mix(in srgb, var(--jade) 14%, var(--paper)); box-shadow: inset 0 0 0 1px var(--jade); }
+.pick button.other { padding-left: 12px; border-style: dashed; color: var(--muted); }
+.mk { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; overflow: hidden; background: var(--soft); color: var(--ink); font-family: var(--display); font-size: 0.5rem; font-weight: 800; letter-spacing: 0.01em; }
+.mk img { width: 26px; height: 26px; display: block; }
+.mk svg { width: 15px; height: 15px; }
+.mk.logo { background: transparent; box-shadow: 0 0 0 1px var(--line); }
+.dd { position: relative; }
+.dd-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; min-height: 44px; }
+.dd.open .dd-btn { border-color: var(--jade); box-shadow: 0 0 0 1px var(--jade); }
+.dd-btn .t, .dd-opt .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-btn .chev { width: 18px; height: 18px; flex: none; color: var(--muted); display: grid; place-items: center; transition: transform 0.15s; }
+.dd-btn .chev svg { width: 18px; height: 18px; }
+.dd.open .dd-btn .chev { transform: rotate(180deg); }
+.dd-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.28); max-height: min(340px, 55vh); overflow-y: auto; padding: 4px; }
+.dd-group { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; padding: 8px 10px 4px; }
+.dd-opt { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.dd-opt:hover { background: var(--soft); }
+.dd-opt[aria-selected="true"] { background: color-mix(in srgb, var(--jade) 22%, var(--paper)); font-weight: 600; }
+.field select.hidden-select { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; }
+.acct .nm { font-weight: 700; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.acct .kd { font-size: 0.74rem; color: var(--muted); font-weight: 500; display: block; }
+.acct .bal { font-family: var(--figures); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.acct .bal.debt { color: var(--out); }
+.acct .gd { font-size: 0.74rem; color: var(--muted); margin-top: -6px; font-family: var(--figures); font-variant-numeric: tabular-nums; }
+.gain { color: var(--in); } .loss { color: var(--out); }
+.gcalc { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; font-weight: 600; }
+.gcalc small { font-weight: 500; }
+.acct .upd { font-size: 0.72rem; color: var(--muted); margin-top: -6px; }
+.acct.add { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; min-height: 110px; }
+.sub-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .dow { text-align: center; font-size: 0.7rem; color: var(--muted); font-weight: 700; padding-bottom: 2px; }
+.cal button { aspect-ratio: 1 / 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 3px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; cursor: pointer; background: var(--paper); font-size: 0.72rem; line-height: 1.1; }
+.cal button .d { font-weight: 700; text-align: left; }
+.cal button .s { font-family: var(--figures); font-size: 0.62rem; text-align: right; color: var(--out); overflow: hidden; white-space: nowrap; }
+.cal button .s.in { color: var(--in); }
+.cal button.today { border-color: var(--ink); }
+.cal button.sel { outline: 3px solid var(--jade); outline-offset: 0; }
+.cal button.blank { visibility: hidden; }
+.list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+nav.tabs a[aria-current="page"] { background: var(--soft); color: var(--jade); }
+nav.tabs svg { width: 20px; height: 20px; }
+footer { font-size: 0.78rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .row, .btn, .chip { transition: background-color 0.15s; } }
+.sub-h { font-size: 0.95rem; margin: 14px 0 4px; }
+.restore-ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.restore-ask p { margin: 0 0 8px; }
+html { background: var(--bg); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Financial Tracker</h1>
+    <div class="month" id="month-nav" aria-label="Choose month">
+      <button type="button" id="prev" aria-label="Previous month">‹</button>
+      <span id="month-label">—</span>
+      <button type="button" id="next" aria-label="Next month">›</button>
+    </div>
+  </header>
+
+  <div id="status" class="status" hidden></div>
+
+  <!-- ============ MY MONEY ============ -->
+  <div class="view" id="view-money">
+    <div class="band" aria-live="polite">
+      <div class="big pos" id="nw-box"><div class="label">Net Worth</div><div class="val num" id="nw">RM 0.00</div></div>
+      <div class="pos"><div class="label">Total Assets</div><div class="val num" id="nw-assets">RM 0.00</div></div>
+      <div class="neg"><div class="label">Total Liabilities</div><div class="val num" id="nw-debts">RM 0.00</div></div>
+      <p class="hint" id="nw-hint">Net worth = total assets − total liabilities.</p>
+    </div>
+
+    <div class="card" id="pie-card">
+      <div class="card-head">
+        <h3>Money Distribution</h3>
+      </div>
+      <div id="money-pie"></div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Accounts</h3>
+        <button type="button" class="btn ghost small" id="p-open">+ Add account</button>
+      </div>
+      <form id="p-form" class="grid2" novalidate hidden>
+        <div class="field full" id="p-pick-field"><label>Choose your bank or e-wallet</label><div class="pick" id="p-pick" role="group" aria-label="Bank or e-wallet"></div></div>
+        <div class="field full"><label for="p-name">Account name</label><input id="p-name" maxlength="40" autocomplete="off" placeholder="e.g. Maybank, ASB, EPF"></div>
+        <div class="field"><label for="p-kind">Type</label>
+          <select id="p-kind">
+            <optgroup label="Assets">
+              <option value="bank">Bank account</option>
+              <option value="ewallet">e-Wallet</option>
+              <option value="fd">Fixed deposit</option>
+              <option value="asb">ASB / unit trust</option>
+              <option value="th">Tabung Haji</option>
+              <option value="epf">EPF (KWSP)</option>
+              <option value="stocks">Stocks / ETFs</option>
+              <option value="gold">Gold</option>
+              <option value="cash">Cash</option>
+              <option value="other">Other savings</option>
+            </optgroup>
+            <optgroup label="Liabilities">
+              <option value="ptptn">PTPTN</option>
+              <option value="carloan">Car loan</option>
+              <option value="card">Credit card</option>
+              <option value="loan">Personal loan</option>
+              <option value="otherdebt">Other debt</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field" id="p-purpose-field"><label for="p-purpose">Used for</label>
+          <select id="p-purpose">
+            <option value="spending">Daily spending</option>
+            <option value="emergency">Emergency fund</option>
+            <option value="savings">Savings</option>
+            <option value="investing">Investing</option>
+            <option value="retirement">Retirement</option>
+          </select>
+        </div>
+        <div class="field" id="g-grams-field" hidden><label for="g-grams">Gold you hold (grams)</label>
+          <input id="g-grams" inputmode="decimal" autocomplete="off" placeholder="e.g. 12.50">
+        </div>
+        <div class="field" id="g-sell-field" hidden><label for="g-sell">Sell price today (RM/g)</label>
+          <input id="g-sell" inputmode="decimal" autocomplete="off" placeholder="e.g. 520.00">
+        </div>
+        <div class="field full" id="g-buy-field" hidden><label for="g-buy">Your average buy price (RM/g), optional</label>
+          <input id="g-buy" inputmode="decimal" autocomplete="off" placeholder="e.g. 480.00">
+          <small>Sell price is the buy-back price your gold app or shop shows today, so the value is what you'd get if you sold now. Average buy price is in your gold app, and is only used to show your profit or loss.</small>
+        </div>
+        <p class="gcalc full" id="g-calc" hidden></p>
+        <div class="field full" id="p-balance-field"><label for="p-balance" id="p-balance-label">Current balance (RM)</label>
+          <input id="p-balance" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          <small>Check your bank or app and type what it shows. No account numbers needed.</small>
+        </div>
+        <p class="err full" id="p-err" hidden></p>
+        <div class="actions full" style="grid-column:1/-1">
+          <button class="btn primary" type="submit" id="p-save">Add place</button>
+          <button class="btn ghost" type="button" id="p-cancel">Cancel</button>
+          <button class="btn danger" type="button" id="p-del" hidden>Delete</button>
+        </div>
+      </form>
+      <div id="places"></div>
+    </section>
+
+    <section class="card">
+      <h3>Net Worth Trend</h3>
+      <div id="nw-chart"></div>
+      <p class="chart-tip" id="nw-tip"></p>
+    </section>
+
+    <section class="card" id="sync-card">
+      <h3>Sync and Backup</h3>
+      <h4 class="sub-h">Google Drive Sync</h4>
+      <p class="muted" id="sync-text">Your data is saved on this device.</p>
+      <div class="actions">
+        <button class="btn primary" type="button" id="sync-connect" hidden>Connect Google Drive</button>
+        <button class="btn primary" type="button" id="sync-now" hidden>Sync Now</button>
+        <button class="btn ghost" type="button" id="sync-off" hidden>Disconnect</button>
+      </div>
+      <p class="muted" id="sync-msg" hidden></p>
+      <h4 class="sub-h">Backup File</h4>
+      <p class="muted">Save a copy of all your data as a file. On iPhone, choose Save to Files, then pick iCloud Drive, OneDrive or Google Drive. Restore loads a backup file back into the app.</p>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="bk-save">Back Up Now</button>
+        <button class="btn ghost" type="button" id="bk-restore">Restore From Backup</button>
+      </div>
+      <input type="file" id="bk-file" accept=".json,application/json" hidden>
+      <div class="restore-ask" id="bk-confirm" hidden>
+        <p id="bk-confirm-text"></p>
+        <div class="actions">
+          <button class="btn primary" type="button" id="bk-yes">Replace My Data</button>
+          <button class="btn ghost" type="button" id="bk-cancel">Cancel</button>
+        </div>
+      </div>
+      <p class="muted" id="bk-msg" hidden></p>
+    </section>
+
+    <section class="card">
+      <h3>Export Data</h3>
+      <p class="muted">Download your data as a spreadsheet file for Excel, Numbers or Google Sheets. Good to do once a month as a backup.</p>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="ex-transfers">Transactions (CSV)</button>
+        <button class="btn ghost" type="button" id="ex-places">Account Balances (CSV)</button>
+      </div>
+      <p class="muted" id="ex-msg" hidden></p>
+      <textarea class="export-out" id="ex-out" readonly hidden aria-label="CSV text"></textarea>
+    </section>
+  </div>
+
+  <!-- ============ TRANSFERS ============ -->
+  <div class="view" id="view-transfers" hidden>
+    <h2>Monthly Summary</h2>
+    <div class="band" aria-live="polite" style="margin-top:-10px">
+      <div class="pos"><div class="label">Money in</div><div class="val num" id="sum-in">RM 0.00</div></div>
+      <div class="neg"><div class="label">Money out</div><div class="val num" id="sum-out">RM 0.00</div></div>
+      <div class="rule pos" id="sum-net-box"><div class="label">Left over</div><div class="val num" id="sum-net">RM 0.00</div></div>
+      <div class="rule" style="padding-top:10px"><div class="label">Savings rate</div><div class="val num" id="sum-rate" style="font-size:1.1rem">—</div></div>
+      <p class="hint" id="sum-hint">Add your first transfer below to see your month.</p>
+    </div>
+
+    <form class="card" id="form" novalidate>
+      <h3 id="form-title">Record a Transfer</h3>
+      <div class="seg" role="radiogroup" aria-label="Type">
+        <input type="radio" name="dir" id="dir-out" value="out" checked><label for="dir-out">Money out</label>
+        <input type="radio" name="dir" id="dir-in" value="in"><label for="dir-in">Money in</label>
+        <input type="radio" name="dir" id="dir-move" value="move"><label for="dir-move">Move</label>
+      </div>
+      <div class="grid2">
+        <div class="field full" id="f-from"><label for="from">From</label><select id="from" class="hidden-select" tabindex="-1" aria-hidden="true"></select><div class="pick" id="from-chips" role="group"></div></div>
+        <div class="field full" id="f-to"><label for="to">To</label><select id="to" class="hidden-select" tabindex="-1" aria-hidden="true"></select><div class="pick" id="to-chips" role="group"></div></div>
+        <div class="field full" id="f-cat"><label for="category">For what</label><select id="category"></select></div>
+      </div>
+      <div class="amount">
+        <span>RM</span>
+        <input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in ringgit">
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="date">Date</label><input type="date" id="date"></div>
+        <div class="field"><label for="method">How</label>
+          <select id="method">
+            <option>DuitNow</option>
+            <option>Online transfer (IBG / Instant)</option>
+            <option>e-Wallet</option>
+            <option>Debit / credit card</option>
+            <option>Cash</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field full"><label for="note">Note (optional)</label>
+          <input id="note" maxlength="80" autocomplete="off" placeholder="e.g. Rent to landlord, Mamak with friends">
+        </div>
+      </div>
+      <p class="muted" id="form-help">Pick a place and its balance updates for you.</p>
+      <p class="err" id="err" hidden></p>
+      <div class="actions">
+        <button class="btn primary" type="submit" id="save">Add transfer</button>
+        <button class="btn ghost" type="button" id="cancel" hidden>Cancel</button>
+        <button class="btn danger" type="button" id="del" hidden>Delete</button>
+      </div>
+    </form>
+
+    <section class="card">
+      <div class="card-head"><h3>Spending Calendar</h3><span class="muted num" id="cal-sum"></span></div>
+      <div class="cal" id="cal" role="grid" aria-label="Spending by day"></div>
+      <p class="muted">Each day shows what you spent. Tap a day to see its transactions.</p>
+    </section>
+
+    <section id="history">
+      <div class="list-head"><h2 id="list-title">Transaction History</h2><button type="button" class="btn ghost small" id="show-all" hidden>Show whole month</button></div>
+      <div id="list"></div>
+    </section>
+    <footer>Tap any entry to change or delete it. Moves between your own places don't count as spending.</footer>
+  </div>
+
+  <!-- ============ STATEMENT ============ -->
+  <div class="view" id="view-statement" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div><h3>Monthly Statement</h3><div class="muted" id="st-title">—</div></div>
+        <span id="st-pill" class="pill flow mid">—</span>
+      </div>
+      <div class="st-figs">
+        <div class="st-big pos" id="st-net-box"><div class="label">Cash Flow</div><div class="v num" id="st-net">RM 0.00</div></div>
+        <div class="pos"><div class="label">Money In</div><div class="v num" id="st-in-total">RM 0.00</div></div>
+        <div class="neg"><div class="label">Money Out</div><div class="v num" id="st-out-total">RM 0.00</div></div>
+      </div>
+      <p class="muted" id="st-sum"></p>
+    </div>
+    <section class="card">
+      <h3>Spending by Category</h3>
+      <div id="st-pie"></div>
+    </section>
+    <section class="card">
+      <h3>Income by Source</h3>
+      <div id="st-in"></div>
+    </section>
+    <section class="card">
+      <h3>Spending by Account</h3>
+      <div id="st-from"></div>
+    </section>
+    <section class="card">
+      <h3>Download Statement</h3>
+      <p class="muted">Saves the month as a page you can open in any browser, keep in Files, or attach to an email.</p>
+      <div class="actions"><button class="btn primary" type="button" id="st-dl">Download statement</button></div>
+      <p class="muted" id="st-msg" hidden></p>
+    </section>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Panels">
+  <div class="in">
+    <a href="#money" id="tab-money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>Dashboard</a>
+    <a href="#transfers" id="tab-transfers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>Transfers</a>
+    <a href="#statement" id="tab-statement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Statement</a>
+  </div>
+</nav>
+
+<script>
+(() => {
+  // ---------- constants ----------
+  const CATS = {
+    out: ["Food & drinks", "Transport & petrol", "Rent", "Bills & phone", "Shopping", "Family & friends", "Loan / PTPTN", "Health & personal", "Other"],
+    in: ["Salary", "Allowance", "Refund", "Family & friends", "Side income", "Other"]
+  };
+  const CAT_COLOR = { "Food & drinks": 1, "Transport & petrol": 2, "Rent": 3, "Bills & phone": 4, "Shopping": 5, "Family & friends": 6, "Loan / PTPTN": 7, "Health & personal": 8 };
+  const PURPOSES = [
+    ["spending", "Daily spending", 1], ["emergency", "Emergency fund", 2], ["savings", "Savings", 3],
+    ["investing", "Investing", 4], ["retirement", "Retirement", 5]
+  ];
+  const PURPOSE_NAME = Object.fromEntries(PURPOSES.map(([k, n]) => [k, n]));
+  const KINDS = { bank: "Bank account", ewallet: "e-Wallet", fd: "Fixed deposit", asb: "ASB / unit trust", th: "Tabung Haji", epf: "EPF (KWSP)", stocks: "Stocks / ETFs", gold: "Gold", cash: "Cash", other: "Other savings", ptptn: "PTPTN", carloan: "Car loan", card: "Credit card", loan: "Personal loan", otherdebt: "Other debt" };
+  const DEBT_KINDS = new Set(["ptptn", "carloan", "card", "loan", "otherdebt"]);
+  const DEFAULT_PURPOSE = { bank: "spending", ewallet: "spending", cash: "spending", fd: "savings", asb: "savings", th: "savings", epf: "retirement", stocks: "investing", gold: "investing", other: "savings" };
+  const STALE_DAYS = 31;
+  const ICONS = {
+    bank: '<path d="M3 10l9-6 9 6M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/>',
+    ewallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h14M16 14.5h2"/>',
+    cash: '<rect x="2.5" y="7" width="19" height="10" rx="1.5"/><circle cx="12" cy="12" r="2.5"/>',
+    savings: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M15.5 12H17"/>',
+    epf: '<path d="M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    stocks: '<path d="M4 18l5-6 4 3 7-8"/><path d="M15 7h5v5"/>',
+    gold: '<path d="M9 6h6l2 5H7zM4 18l2-5h5l2 5zM11 18l2-5h5l2 5z"/>',
+    card: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    loan: '<path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>'
+  };
+  const ABBR = [["maybank", "MAY"], ["cimb", "CIMB"], ["public bank", "PBB"], ["rhb", "RHB"], ["hong leong", "HLB"], ["ambank", "AMB"], ["bank islam", "BIMB"], ["bank rakyat", "BKR"], ["bsn", "BSN"], ["gxbank", "GX"], ["aeon", "AEON"], ["boost", "BST"], ["tng", "TNG"], ["touch", "TNG"], ["grab", "GRAB"], ["shopee", "SPAY"], ["affin", "AFF"], ["alliance", "ABMB"], ["uob", "UOB"], ["ocbc", "OCBC"], ["hsbc", "HSBC"], ["standard chartered", "SC"], ["muamalat", "BMMB"], ["agro", "AGRO"], ["asb", "ASB"], ["tabung haji", "TH"], ["epf", "EPF"], ["kwsp", "EPF"], ["ptptn", "PTPTN"], ["sspn", "SSPN"], ["moomoo", "MOO"]];
+  const LOGOS = [["maybank", "maybank"], ["cimb", "cimb"], ["tng", "tng"], ["touch", "tng"], ["grab", "grab"], ["rhb", "rhb"], ["bank islam", "bank-islam"], ["ambank", "ambank"], ["hong leong", "hong-leong"], ["citi", "citi"], ["hsbc", "hsbc"], ["ocbc", "ocbc"], ["standard chartered", "standard-chartered"], ["public bank", "public-bank"], ["moomoo", "moomoo"], ["gold", "gold"], ["emas", "gold"], ["uob", "uob"], ["sspn", "sspn"], ["ptptn", "ptptn"], ["asnb", "asnb"], ["amanah saham", "asnb"], ["asb", "asnb"], ["kwsp", "kwsp"], ["epf", "kwsp"], ["cash", "cash"]];
+  const bankLogo = (name) => { const n = String(name || "").toLowerCase(); const hit = LOGOS.find(([k]) => n.includes(k)); return hit ? "logos/" + hit[1] + ".png" : null; };
+  function markFor(name, kind) {
+    const m = el("span", "mk");
+    const lg = bankLogo(name), ab = bankAbbr(name);
+    const fb = () => { m.classList.remove("logo"); m.replaceChildren(); if (ab) m.textContent = ab; else m.innerHTML = kindIcon(kind); };
+    if (lg) { m.classList.add("logo"); const im = el("img"); im.alt = ""; im.addEventListener("error", fb); im.src = lg; m.append(im); } else fb();
+    return m;
+  }
+  // Account dropdown: looks like the "For what" box, but each choice shows its logo.
+  const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function closeDropdowns(except) {
+    document.querySelectorAll(".dd.open").forEach((d) => { if (d !== except) { d.classList.remove("open"); const b = d.querySelector(".dd-btn"); if (b) b.setAttribute("aria-expanded", "false"); const l = d.querySelector(".dd-list"); if (l) l.hidden = true; } });
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeDropdowns(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDropdowns(); });
+  function renderChips(sel) {
+    const box = $(sel.id + "-chips"); if (!box) return;
+    box.className = "dd"; box.removeAttribute("role"); box.replaceChildren();
+    const opts = [...sel.options];
+    const cur = opts.find((o) => o.value === sel.value) || opts[0];
+    const btn = el("button", "dd-btn"); btn.type = "button";
+    btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    if (cur && cur.value) { const p = placeById(cur.value); btn.append(markFor(cur.textContent, p ? p.kind : "bank")); }
+    btn.append(el("span", "t", cur ? cur.textContent : "Add accounts on the Dashboard first"));
+    const chev = el("span", "chev"); chev.innerHTML = CHEVRON; btn.append(chev);
+    const list = el("div", "dd-list"); list.hidden = true; list.setAttribute("role", "listbox");
+    const lbl = box.parentElement && box.parentElement.querySelector("label");
+    if (lbl) { list.setAttribute("aria-label", lbl.textContent); btn.setAttribute("aria-label", lbl.textContent + ": " + (cur ? cur.textContent : "")); }
+    let lastGroup = null;
+    opts.forEach((o) => {
+      const g = o.parentElement && o.parentElement.tagName === "OPTGROUP" ? o.parentElement.label : null;
+      if (g && g !== lastGroup) { list.append(el("div", "dd-group", g)); lastGroup = g; }
+      const it = el("button", "dd-opt"); it.type = "button"; it.setAttribute("role", "option");
+      it.setAttribute("aria-selected", String(o.value === sel.value));
+      if (o.value) { const p = placeById(o.value); it.append(markFor(o.textContent, p ? p.kind : "bank")); }
+      it.append(el("span", "t", o.textContent));
+      it.addEventListener("click", () => { sel.value = o.value; sel.dispatchEvent(new Event("change", { bubbles: true })); renderChips(sel); });
+      list.append(it);
+    });
+    btn.addEventListener("click", () => {
+      const open = !box.classList.contains("open");
+      closeDropdowns(box);
+      box.classList.toggle("open", open); list.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+      if (open) { const s = list.querySelector('[aria-selected="true"]'); if (s) list.scrollTop = Math.max(0, s.offsetTop - 60); }
+    });
+    box.append(btn, list);
+  }
+  const bankAbbr = (name) => { const n = String(name || "").toLowerCase(); const hit = ABBR.find(([k]) => n.includes(k)); return hit ? hit[1] : null; };
+  const KIND_ICON = { bank: "bank", ewallet: "ewallet", cash: "cash", fd: "savings", asb: "savings", th: "savings", other: "savings", epf: "epf", stocks: "stocks", gold: "gold", card: "card", ptptn: "loan", carloan: "loan", loan: "loan", otherdebt: "loan" };
+  const kindIcon = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[KIND_ICON[k] || "savings"] + "</svg>";
+  const BANKS = [["Maybank", "bank"], ["CIMB", "bank"], ["Public Bank", "bank"], ["RHB", "bank"], ["Hong Leong Bank", "bank"], ["AmBank", "bank"], ["Citibank", "bank"], ["HSBC", "bank"], ["OCBC", "bank"], ["UOB", "bank"], ["Standard Chartered", "bank"], ["TNG eWallet", "ewallet"], ["GrabPay", "ewallet"], ["Cash", "cash"], ["ASB", "asb"], ["SSPN", "other"], ["KWSP", "epf"], ["Moomoo", "stocks"], ["Gold", "gold"], ["PTPTN Loan", "ptptn"]];
+  const PRESET_KIND = Object.fromEntries(BANKS.map(([n, k]) => [n.toLowerCase(), k]));
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const sv = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); for (const k in attrs || {}) n.setAttribute(k, attrs[k]); return n; };
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+  const rm = (sen) => "RM " + (Math.abs(sen) / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rmSigned = (sen) => (sen < 0 ? "− " : "") + rm(sen);
+  const rmShort = (sen) => { const v = sen / 100, a = Math.abs(v); const s = a >= 1e6 ? (a / 1e6).toFixed(1) + "m" : a >= 1e3 ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "k" : a.toFixed(0); return (v < 0 ? "−" : "") + "RM " + s; };
+  const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const monthName = (ym) => parseDate(ym + "-01").toLocaleDateString("en-MY", { month: "long", year: "numeric" });
+  const monthShort = (ym) => parseDate(ym + "-01").toLocaleDateString("en-MY", { month: "short", year: "2-digit" });
+  const dayName = (s) => parseDate(s).toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short" });
+  const shortDate = (iso) => { try { return new Date(iso).toLocaleDateString("en-MY", { day: "numeric", month: "short" }); } catch (e) { return ""; } };
+  const thisMonth = () => todayStr().slice(0, 7);
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  function parseAmount(raw, allowZero) {
+    const s = String(raw).replace(/[,\s]/g, "").replace(/^RM/i, "");
+    if (!/^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)) return null;
+    const sen = Math.round(parseFloat(s) * 100);
+    if (sen > 1e11) return null;
+    return sen > 0 || (allowZero && sen === 0) ? sen : null;
+  }
+  // Bank-app style money boxes: digits fill from the right (5 -> 0.05, 50 -> 0.50, 500 -> 5.00).
+  const moneyText = (sen) => (sen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  ["amount", "p-balance", "g-sell", "g-buy"].forEach((id) => {
+    const inp = $(id); if (!inp) return;
+    inp.setAttribute("inputmode", "numeric"); inp.setAttribute("pattern", "[0-9]*"); inp.placeholder = "0.00";
+    const toEnd = () => { const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (e) {} };
+    inp.addEventListener("input", () => {
+      const digits = inp.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 11);
+      inp.value = digits ? moneyText(Number(digits)) : "";
+      toEnd();
+    });
+    inp.addEventListener("focus", () => setTimeout(toEnd, 0));
+    inp.addEventListener("click", toEnd);
+  });
+
+  // ---------- state ----------
+  const S = { transfers: [], places: [], snapshots: [], settings: {} };
+  let month = thisMonth();
+  let editingId = null, editingPlaceId = null, selDay = null;
+  let store = null, readOnly = false, busy = false;
+
+  const isDebt = (p) => DEBT_KINDS.has(p.kind);
+  const placeById = (id) => S.places.find((p) => p.id === id);
+  const placeName = (id) => { const p = placeById(id); return p ? p.name : "a deleted place"; };
+  const placesSorted = () => [...S.places].sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")) || a.id.localeCompare(b.id));
+  const validTransfers = () => S.transfers.filter((t) => typeof t.date === "string" && Number.isFinite(t.amountSen));
+
+  function totals(places) {
+    let assets = 0, debts = 0;
+    places.forEach((p) => { const b = Number(p.balanceSen) || 0; if (isDebt(p)) debts += b; else assets += b; });
+    return { assets, debts, net: assets - debts };
+  }
+
+  // value effect of a transfer on each place it touches
+  function effects(t) {
+    const out = [];
+    if (!t || !Number.isFinite(t.amountSen)) return out;
+    if (t.dir === "move") { if (t.fromId) out.push([t.fromId, -t.amountSen]); if (t.toId) out.push([t.toId, t.amountSen]); }
+    else if (t.dir === "in") { if (t.toId) out.push([t.toId, t.amountSen]); }
+    else { if (t.fromId) out.push([t.fromId, -t.amountSen]); }
+    return out;
+  }
+  function applyValueDelta(p, delta) { const b = Number(p.balanceSen) || 0; return isDebt(p) ? b - delta : b + delta; }
+
+  // ---------- status ----------
+  function setStatus(text, warn) { const s = $("status"); s.textContent = text; s.classList.toggle("warn", !!warn); s.hidden = !text; }
+
+  // ---------- charts ----------
+  const pctText = (f) => (f > 0 && f < 0.005 ? "<1%" : Math.round(f * 100) + "%");
+  const acctColor = (i) => `var(--c${(i % 12) + 1})`;
+  function donut(container, items, centerTop, centerSub, big) {
+    container.replaceChildren();
+    const total = items.reduce((a, i) => a + i.value, 0);
+    const wrap = el("div", "pie-wrap" + (big ? " big" : ""));
+    const svg = sv("svg", { viewBox: "0 0 200 200", class: "pie", role: "img", "aria-label": centerSub + ": " + items.map((i) => i.label + " " + rm(i.value)).join(", ") });
+    const r = big ? 71 : 78, sw = big ? 48 : 26, C = 2 * Math.PI * r, gap = items.length > 1 ? 2 : 0;
+    const labels = [];
+    svg.append(sv("circle", { cx: 100, cy: 100, r, fill: "none", stroke: "var(--soft)", "stroke-width": sw }));
+    let acc = 0;
+    items.forEach((i) => {
+      const len = (i.value / total) * C;
+      const seg = sv("circle", { cx: 100, cy: 100, r, fill: "none", stroke: i.color, "stroke-width": sw, class: "seg-arc",
+        "stroke-dasharray": Math.max(0.5, len - gap) + " " + C, "stroke-dashoffset": -acc, transform: "rotate(-90 100 100)" });
+      const t = sv("title"); t.textContent = i.label + ": " + rm(i.value) + " (" + Math.round((i.value / total) * 100) + "%)"; seg.append(t);
+      svg.append(seg);
+      const share = i.value / total;
+      if (big && share >= 0.035) {
+        const a = ((acc + len / 2) / C) * 2 * Math.PI - Math.PI / 2;
+        const lt = sv("text", { x: (100 + r * Math.cos(a)).toFixed(1), y: (100 + r * Math.sin(a)).toFixed(1), "text-anchor": "middle", "dominant-baseline": "central", "font-size": share >= 0.1 ? 13 : share >= 0.06 ? 11 : 9.5, class: "pct" });
+        lt.textContent = Math.round(share * 100) + "%"; labels.push(lt);
+      }
+      acc += len;
+    });
+    svg.append(...labels);
+    const t1 = sv("text", { x: 100, y: 100, "text-anchor": "middle", "font-size": 17, "font-weight": 600 }); t1.textContent = centerTop;
+    const t2 = sv("text", { x: 100, y: 120, "text-anchor": "middle", "font-size": 11, class: "sub" }); t2.textContent = centerSub;
+    svg.append(t1, t2);
+    const leg = el("div", "legend" + (big && items.length > 1 && !items.some((i) => i.sub) ? " two" : ""));
+    items.forEach((i) => {
+      const row = el("div", "leg");
+      const sw = el("span", "sw"); sw.style.background = i.color;
+      const v = el("span", "v num", rm(i.value)); v.append(el("small", null, pctText(i.value / total)));
+      const nm = el("span", "name", i.label);
+      if (i.sub) { const s = el("small", i.subCls || null, i.sub); nm.append(s); }
+      row.append(sw, nm, v); leg.append(row);
+    });
+    wrap.append(svg, leg); container.append(wrap);
+  }
+
+  function lineChart(container, pts) {
+    container.replaceChildren();
+    const W = 600, H = 220, L = 8, R = 70, T = 14, B = 28;
+    const vals = pts.map((p) => p.v);
+    let lo = Math.min(...vals, 0), hi = Math.max(...vals);
+    if (hi === lo) hi = lo + 100000;
+    const span = hi - lo; hi += span * 0.08; if (lo < 0) lo -= span * 0.08;
+    const x = (i) => L + (pts.length === 1 ? (W - L - R) / 2 : (i / (pts.length - 1)) * (W - L - R));
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart", role: "img", "aria-label": "Net worth by month: " + pts.map((p) => p.label + " " + rm(p.v)).join(", ") });
+    [lo, (lo + hi) / 2, hi].forEach((v) => {
+      svg.append(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gridl" }));
+      const t = sv("text", { x: W - R + 8, y: y(v) + 4 }); t.textContent = rmShort(v); svg.append(t);
+    });
+    if (lo < 0 && hi > 0) svg.append(sv("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "var(--muted)", "stroke-width": 1 }));
+    const d = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
+    const base = y(Math.max(lo, 0));
+    svg.append(sv("path", { d: d + ` L${x(pts.length - 1).toFixed(1)} ${base} L${x(0).toFixed(1)} ${base} Z`, class: "area" }));
+    svg.append(sv("path", { d, class: "ln" }));
+    const every = Math.ceil(pts.length / 6);
+    pts.forEach((p, i) => {
+      if (i % every === 0 || i === pts.length - 1) { const t = sv("text", { x: x(i), y: H - 8, "text-anchor": i === 0 && pts.length > 1 ? "start" : i === pts.length - 1 && pts.length > 1 ? "end" : "middle" }); t.textContent = p.label; svg.append(t); }
+      if (i === pts.length - 1) svg.append(sv("circle", { cx: x(i), cy: y(p.v), r: 5, class: "dot" }));
+      const hit = sv("circle", { cx: x(i), cy: y(p.v), r: 16, class: "hit" });
+      const show = () => { $("nw-tip").textContent = p.label + ": " + rmSigned(p.v); };
+      hit.addEventListener("mouseenter", show); hit.addEventListener("click", show);
+      const tt = sv("title"); tt.textContent = p.label + ": " + rmSigned(p.v); hit.append(tt);
+      svg.append(hit);
+    });
+    container.append(svg);
+  }
+
+  // ---------- render: My Money ----------
+  function avgMonthlySpend() {
+    const byMonth = new Map();
+    validTransfers().filter((t) => t.dir === "out").forEach((t) => { const m = t.date.slice(0, 7); byMonth.set(m, (byMonth.get(m) || 0) + t.amountSen); });
+    const cur = thisMonth();
+    const past = [...byMonth.keys()].filter((m) => m < cur).sort().slice(-3);
+    if (past.length) return { sen: Math.round(past.reduce((a, m) => a + byMonth.get(m), 0) / past.length), how: "your average spending over the last " + (past.length === 1 ? "month" : past.length + " months") + " with entries" };
+    if (byMonth.get(cur)) return { sen: byMonth.get(cur), how: "your spending so far this month" };
+    return null;
+  }
+
+  function renderMoney() {
+    const ps = placesSorted();
+    const tot = totals(ps);
+    $("nw").textContent = rmSigned(tot.net);
+    $("nw-box").className = "big " + (tot.net < 0 ? "neg" : "pos");
+    $("nw-assets").textContent = rm(tot.assets);
+    $("nw-debts").textContent = rm(tot.debts);
+    const staleCount = ps.filter((p) => p.needsBalance || !p.updatedAt || (Date.now() - new Date(p.updatedAt).getTime()) / 864e5 > STALE_DAYS).length;
+    $("nw-hint").textContent = ps.length === 0 ? "Net worth = total assets − total liabilities. Add your accounts below."
+      : ps.length + (ps.length === 1 ? " account" : " accounts") + (staleCount ? ". " + staleCount + " need a balance update." : ". All balances updated this month.");
+
+    // pie
+    const by = "place";
+    const assets = ps.filter((p) => !isDebt(p) && (Number(p.balanceSen) || 0) > 0);
+    const pieBox = $("money-pie");
+    if (!assets.length) {
+      pieBox.replaceChildren(el("p", "muted", "Your money split will show here once you add a place with a balance."));
+    } else {
+      let items;
+      if (by === "purpose") {
+        items = PURPOSES.map(([k, n, c]) => ({ label: n, color: `var(--c${c})`, value: assets.filter((p) => (p.purpose || "savings") === k).reduce((a, p) => a + p.balanceSen, 0) })).filter((i) => i.value > 0);
+      } else {
+        const allAssets = ps.filter((p) => !isDebt(p));
+        items = allAssets.map((p, idx) => ({ label: p.name, color: acctColor(idx), value: Number(p.balanceSen) || 0 }))
+          .filter((i) => i.value > 0).sort((a, b) => b.value - a.value);
+      }
+      donut(pieBox, items, rmShort(tot.assets), "Total Assets", true);
+    }
+
+    // accounts
+    const box = $("places");
+    box.replaceChildren();
+    if (!ps.length) {
+      const e = el("div", "empty");
+      e.append(el("p", null, "Add every account your money sits in: banks, e-wallets, EPF, ASB, stocks and cash. Add liabilities like PTPTN or a credit card too."));
+      e.append(el("p", null, "Tap one to start:"));
+      const chips = el("div", "chips");
+      [["Maybank", "bank", "spending"], ["CIMB", "bank", "spending"], ["TNG eWallet", "ewallet", "spending"], ["Cash", "cash", "spending"], ["EPF (KWSP)", "epf", "retirement"], ["PTPTN", "ptptn", ""]].forEach(([n, k, pu]) => {
+        const c = el("button", "chip", "+ " + n); c.type = "button";
+        c.addEventListener("click", () => openPlaceForm(null, { name: n, kind: k, purpose: pu }));
+        chips.append(c);
+      });
+      e.append(chips); box.append(e);
+    } else {
+      const assetsList = ps.filter((p) => !isDebt(p)), debtList = ps.filter(isDebt);
+      const card = (p, color) => {
+        const b = el("button", "acct" + (p.id === editingPlaceId ? " editing" : "")); b.type = "button";
+        const top = el("div", "top");
+        const ico = el("span", "ico"); ico.style.background = color;
+        const ab = bankAbbr(p.name), lg = bankLogo(p.name);
+        const fallback = () => { ico.classList.remove("logo"); ico.replaceChildren(); if (ab) { ico.textContent = ab; ico.classList.add("txt"); } else ico.innerHTML = kindIcon(p.kind); };
+        if (lg) { ico.classList.add("logo"); const im = el("img"); im.alt = ""; im.addEventListener("error", fallback); im.src = lg; ico.append(im); } else fallback();
+        const nm = el("span", "nm", p.name); nm.append(el("span", "kd", KINDS[p.kind] || "Other"));
+        top.append(ico, nm);
+        const bal = el("div", "bal" + (isDebt(p) ? " debt" : ""), p.needsBalance ? "Set balance" : (isDebt(p) ? "− " : "") + rm(Number(p.balanceSen) || 0));
+        const days = p.updatedAt ? (Date.now() - new Date(p.updatedAt).getTime()) / 864e5 : Infinity;
+        const upd = el("div", "upd");
+        upd.append(el("span", p.needsBalance || days > STALE_DAYS ? "stale" : null, p.needsBalance ? "tap to set" : p.updatedAt ? "Updated " + shortDate(p.updatedAt) : "Not updated yet"));
+        b.append(top, bal);
+        if (p.kind === "gold" && p.grams != null && !p.needsBalance) {
+          const gd = el("div", "gd", gramsText(p.grams));
+          const gn = goldGain(p.grams, p.sellPerGramSen || 0, p.buyPerGramSen);
+          if (gn) gd.append(el("span", gn.diff >= 0 ? "gain" : "loss", " · " + (gn.diff >= 0 ? "+" : "−") + Math.abs(gn.pct).toFixed(1) + "%"));
+          b.append(gd);
+        }
+        b.append(upd);
+        b.setAttribute("aria-label", p.name + ", " + bal.textContent + ". Tap to edit.");
+        b.addEventListener("click", () => openPlaceForm(p));
+        return b;
+      };
+      const section = (title, list, colorOf) => {
+        if (!list.length) return;
+        const sum = list.reduce((a, p) => a + (Number(p.balanceSen) || 0), 0);
+        const head = el("div", "sub-head"); head.append(el("span", null, title), el("span", "num", rm(sum)));
+        const grid = el("div", "acct-grid");
+        list.forEach((p, i) => grid.append(card(p, colorOf(i))));
+        box.append(head, grid);
+      };
+      section("Assets", assetsList, acctColor);
+      section("Liabilities", debtList, () => "var(--out)");
+      box.style.display = "flex"; box.style.flexDirection = "column"; box.style.gap = "10px";
+    }
+
+    // net worth over time
+    const snaps = [...S.snapshots].filter((s) => /^\d{4}-\d{2}$/.test(s.id) && Number.isFinite(s.netSen)).sort((a, b) => a.id.localeCompare(b.id));
+    if (snaps.length >= 2) {
+      lineChart($("nw-chart"), snaps.map((s) => ({ label: monthShort(s.id), v: s.netSen })));
+      $("nw-tip").textContent = "Tap a point to see that month.";
+    } else {
+      $("nw-chart").replaceChildren(el("p", "muted", snaps.length === 1
+        ? "Saved " + monthName(snaps[0].id) + ": " + rmSigned(snaps[0].netSen) + ". The chart appears once you have two months. Update your balances next month to add the next point."
+        : "Each month you update a balance, your net worth for that month is saved here, building a chart over time."));
+      $("nw-tip").textContent = "";
+    }
+  }
+
+  // ---------- render: Transfers ----------
+  function fillPlaceSelect(sel, allowNone, noneLabel, selected, assetsOnly) {
+    const opts = [];
+    const ps = placesSorted().filter((p) => !assetsOnly || !isDebt(p));
+    const mk = (label, list) => { if (!list.length) return; const g = el("optgroup"); g.label = label; list.forEach((p) => { const o = el("option", null, p.name); o.value = p.id; g.append(o); }); opts.push(g); };
+    mk("My accounts", ps.filter((p) => !isDebt(p)));
+    mk("Liabilities", ps.filter(isDebt));
+    if (allowNone || !ps.length) { const o = el("option", null, ps.length ? noneLabel : "Add accounts on the Dashboard first"); o.value = ""; opts.push(o); }
+    sel.replaceChildren(...opts);
+    if (selected != null && [...sel.options].some((o) => o.value === selected)) sel.value = selected;
+    renderChips(sel);
+  }
+  async function resolvePlace(v) {
+    if (!v || !v.startsWith("new:")) return v || "";
+    const name = v.slice(4);
+    const existing = S.places.find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
+    if (existing) return existing.id;
+    const id = store.newId();
+    const now = new Date().toISOString();
+    const body = { name, kind: PRESET_KIND[name.toLowerCase()] || "bank", purpose: "spending", balanceSen: 0, needsBalance: true, createdAt: now };
+    await store.set("places", id, body);
+    if (!S.places.some((p) => p.id === id)) S.places.push({ id, ...body });
+    return id;
+  }
+  const currentDir = () => (document.querySelector('input[name="dir"]:checked') || {}).value || "out";
+
+  function fillCategories(dir, selected) {
+    const sel = $("category");
+    const list = CATS[dir === "in" ? "in" : "out"].slice();
+    if (selected && !list.includes(selected)) list.push(selected);
+    sel.replaceChildren(...list.map((c) => { const o = el("option", null, c); o.value = c; return o; }));
+    if (selected) sel.value = selected;
+  }
+
+  function configureForm(keep) {
+    const dir = currentDir();
+    const from = keep ? $("from").value : lsGet("duit-last-from"), to = keep ? $("to").value : lsGet(dir === "in" ? "duit-last-into" : "duit-last-to");
+    $("f-from").hidden = dir === "in";
+    $("f-to").hidden = dir === "out";
+    $("f-cat").hidden = dir === "move";
+    fillPlaceSelect($("from"), false, "", from, dir === "out");
+    fillPlaceSelect($("to"), false, "", to);
+    if (dir === "move" && $("to").value === $("from").value) {
+      const alt = [...$("to").options].find((o) => o.value && o.value !== $("from").value);
+      if (alt) { $("to").value = alt.value; renderChips($("to")); }
+    }
+    $("f-from").querySelector("label").textContent = dir === "move" ? "From" : "Paid from";
+    $("f-to").querySelector("label").textContent = dir === "move" ? "To" : "Into";
+    if (!keep) fillCategories(dir);
+    $("form-help").textContent = dir === "move" ? "Moving money between your own places, like bank to emergency fund. It doesn't count as spending."
+      : "Set each bank's balance once on the Dashboard, and transfers keep it up to date.";
+  }
+
+  function renderTransfers() {
+    $("month-label").textContent = monthName(month);
+    const mine = validTransfers().filter((t) => t.date.startsWith(month));
+    mine.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.createdAt || "").localeCompare(String(a.createdAt || ""))));
+    let tin = 0, tout = 0;
+    mine.forEach((t) => { if (t.dir === "in") tin += t.amountSen; else if (t.dir !== "move") tout += t.amountSen; });
+    const net = tin - tout;
+    $("sum-in").textContent = rm(tin);
+    $("sum-out").textContent = rm(tout);
+    $("sum-net").textContent = rmSigned(net);
+    $("sum-net-box").className = "rule " + (net < 0 ? "neg" : "pos");
+    $("sum-rate").textContent = tin > 0 ? (net >= 0 ? Math.round((net / tin) * 100) + "% kept" : "Overspent") : "—";
+    $("sum-hint").textContent = mine.length === 0 ? "Nothing logged for " + monthName(month) + " yet."
+      : mine.length + (mine.length === 1 ? " entry" : " entries") + (tin > 0 ? ". Savings rate is the share of money in that you didn't spend." : ".");
+    if (selDay && !selDay.startsWith(month)) selDay = null;
+    renderCalendar(mine);
+    $("list-title").textContent = selDay ? "Transactions · " + dayName(selDay) : "Transaction History";
+    $("show-all").hidden = !selDay;
+
+    const list = $("list");
+    list.replaceChildren();
+    const shown = selDay ? mine.filter((t) => t.date === selDay) : mine;
+    if (!shown.length) {
+      const box = el("div", "empty");
+      if (selDay) box.append(el("p", null, "No transactions on " + dayName(selDay) + "."));
+      else {
+        box.append(el("p", null, "Your transfers for this month show here, newest first, grouped by day."));
+        box.append(el("p", null, "Pick where the money came from, what it was for, type the amount and tap Add transfer."));
+      }
+      list.append(box);
+      return;
+    }
+    const byDay = new Map();
+    shown.forEach((t) => { if (!byDay.has(t.date)) byDay.set(t.date, []); byDay.get(t.date).push(t); });
+    byDay.forEach((items, date) => {
+      const head = el("div", "group-head");
+      let dnet = 0; items.forEach((t) => { if (t.dir === "in") dnet += t.amountSen; else if (t.dir !== "move") dnet -= t.amountSen; });
+      head.append(el("span", null, dayName(date)), el("span", "num", (dnet < 0 ? "−" : "+") + rm(dnet)));
+      list.append(head);
+      items.forEach((t) => {
+        const row = el("button", "row" + (t.id === editingId ? " editing" : "")); row.type = "button";
+        let title, sign, cls, meta = [];
+        if (t.dir === "move") { title = "Moved to " + (t.toId ? placeName(t.toId) : "?"); sign = ""; cls = "move"; meta.push("From " + (t.fromId ? placeName(t.fromId) : "?")); }
+        else if (t.dir === "in") { title = t.category || "Other"; sign = "+"; cls = "in"; if (t.toId) meta.push("Into " + placeName(t.toId)); }
+        else { title = t.category || "Other"; sign = "−"; cls = "out"; if (t.fromId) meta.push("From " + placeName(t.fromId)); }
+        if (t.method) meta.push(t.method);
+        if (t.note) meta.push(t.note);
+        row.append(el("span", "cat", title), el("span", "amt num " + cls, sign + rm(t.amountSen)), el("span", "meta", meta.join(" · ")));
+        row.addEventListener("click", () => startEdit(t));
+        list.append(row);
+      });
+    });
+  }
+
+  // ---------- calendar ----------
+  function renderCalendar(mine) {
+    const cal = $("cal");
+    cal.replaceChildren();
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => cal.append(el("div", "dow", d)));
+    const first = parseDate(month + "-01");
+    const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const spend = new Map(), inc = new Map();
+    mine.forEach((t) => { if (t.dir === "out") spend.set(t.date, (spend.get(t.date) || 0) + t.amountSen); else if (t.dir === "in") inc.set(t.date, (inc.get(t.date) || 0) + t.amountSen); });
+    const max = Math.max(0, ...spend.values());
+    let total = 0; spend.forEach((v) => { total += v; });
+    const spentDays = spend.size;
+    $("cal-sum").textContent = spentDays ? "Avg " + rm(Math.round(total / spentDays)) + " a day spent" : "";
+    for (let i = 0; i < lead; i++) { const b = el("button", "blank"); b.type = "button"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); cal.append(b); }
+    const today = todayStr();
+    for (let d = 1; d <= days; d++) {
+      const ds = month + "-" + pad(d);
+      const b = el("button"); b.type = "button";
+      if (ds === today) b.classList.add("today");
+      if (ds === selDay) b.classList.add("sel");
+      b.append(el("span", "d", String(d)));
+      const sv2 = spend.get(ds), iv = inc.get(ds);
+      if (sv2) {
+        const k = max ? sv2 / max : 0;
+        b.style.background = "color-mix(in srgb, var(--out) " + Math.round(8 + 32 * k) + "%, var(--paper))";
+        b.append(el("span", "s", "−" + Math.round(sv2 / 100).toLocaleString("en-MY")));
+      } else if (iv) b.append(el("span", "s in", "+" + Math.round(iv / 100).toLocaleString("en-MY")));
+      b.setAttribute("aria-label", dayName(ds) + (sv2 ? ", spent " + rm(sv2) : "") + (iv ? ", received " + rm(iv) : "") + (!sv2 && !iv ? ", nothing logged" : ""));
+      b.addEventListener("click", () => {
+        selDay = selDay === ds ? null : ds;
+        renderTransfers();
+        if (selDay) $("history").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      cal.append(b);
+    }
+  }
+
+  // ---------- render: Statement ----------
+  const prevMonth = (ym) => { const d = parseDate(ym + "-01"); d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
+  function statementData(m) {
+    const of = (mm) => validTransfers().filter((t) => t.date.startsWith(mm));
+    const cur = of(m), prev = of(prevMonth(m));
+    const sumBy = (list, dir) => { const map = new Map(); list.filter((t) => t.dir === dir).forEach((t) => { const c = dir === "out" && !CAT_COLOR[t.category] ? "Other" : (t.category || "Other"); map.set(c, (map.get(c) || 0) + t.amountSen); }); return map; };
+    const outC = sumBy(cur, "out"), prevOut = sumBy(prev, "out"), inC = sumBy(cur, "in");
+    const tin = [...inC.values()].reduce((a, b) => a + b, 0), tout = [...outC.values()].reduce((a, b) => a + b, 0);
+    const prevTout = [...prevOut.values()].reduce((a, b) => a + b, 0);
+    const outCats = [...outC.entries()].map(([name, sen]) => ({ name, sen, pct: tout ? (sen / tout) * 100 : 0, prevSen: prevOut.get(name) || 0 }))
+      .sort((a, b) => (a.name === "Other") - (b.name === "Other") || b.sen - a.sen);
+    const inCats = [...inC.entries()].map(([name, sen]) => ({ name, sen, pct: tin ? (sen / tin) * 100 : 0 })).sort((a, b) => b.sen - a.sen);
+    const fromMap = new Map();
+    cur.filter((t) => t.dir === "out").forEach((t) => { const k = t.fromId ? placeName(t.fromId) : "Not tracked"; fromMap.set(k, (fromMap.get(k) || 0) + t.amountSen); });
+    const from = [...fromMap.entries()].map(([name, sen]) => ({ name, sen })).sort((a, b) => b.sen - a.sen);
+    let putAside = 0;
+    cur.filter((t) => t.dir === "move" && t.toId).forEach((t) => { const p = placeById(t.toId); if (p && ["emergency", "savings", "investing", "retirement"].includes(p.purpose)) putAside += t.amountSen; });
+    return { month: m, count: cur.length, tin, tout, net: tin - tout, rate: tin > 0 ? Math.round(((tin - tout) / tin) * 100) : null, outCats, inCats, from, putAside, prevTout, hasPrev: prev.length > 0 };
+  }
+  function changeText(c, hasPrev) {
+    if (!hasPrev) return "";
+    const d = c.sen - c.prevSen;
+    if (!c.prevSen) return "New this month";
+    if (d === 0) return "Same as last month";
+    return (d > 0 ? "▲ " : "▼ ") + rm(d) + " vs last month";
+  }
+  function renderStatement() {
+    const d = statementData(month);
+    $("st-title").textContent = monthName(month);
+    const pill = $("st-pill");
+    if (!d.count) { pill.className = "pill flow mid"; pill.textContent = "No entries"; }
+    else if (d.net >= 0) { pill.className = "pill flow good"; pill.textContent = "▲ Positive cash flow"; }
+    else { pill.className = "pill flow low"; pill.textContent = "▼ Negative cash flow"; }
+    $("st-in-total").textContent = rm(d.tin);
+    $("st-out-total").textContent = rm(d.tout);
+    $("st-net").textContent = (d.net < 0 ? "− " : "+ ") + rm(d.net);
+    $("st-net-box").className = "st-big " + (d.net < 0 ? "neg" : "pos");
+    const bits = [];
+    if (!d.count) bits.push("Nothing logged for " + monthName(month) + ". Add transfers in the Transfers tab.");
+    else {
+      bits.push(d.net >= 0 ? "You kept " + rm(d.net) + " of what came in" + (d.rate != null ? " (" + d.rate + "% savings rate)." : ".") : "You spent " + rm(d.net) + " more than came in.");
+      if (d.putAside) bits.push(rm(d.putAside) + " moved into savings, emergency fund or investing.");
+      if (d.hasPrev && d.prevTout) { const ch = d.tout - d.prevTout; bits.push("Spending was " + rm(ch) + (ch > 0 ? " higher" : " lower") + " than " + monthName(prevMonth(month)).split(" ")[0] + "."); }
+    }
+    $("st-sum").textContent = bits.join(" ");
+    if (d.outCats.length) {
+      donut($("st-pie"), d.outCats.map((c) => { const ch = changeText(c, d.hasPrev); return { label: c.name, value: c.sen, color: CAT_COLOR[c.name] ? `var(--c${CAT_COLOR[c.name]})` : "var(--c-other)", sub: ch, subCls: ch.startsWith("▲") ? "up" : ch.startsWith("▼") ? "down" : null }; }), rmShort(d.tout), "Spent", true);
+    } else $("st-pie").replaceChildren(el("p", "muted", "No spending logged this month."));
+    const kvList = (box, rows, empty) => {
+      box.replaceChildren();
+      if (!rows.length) { box.append(el("p", "muted", empty)); return; }
+      rows.forEach((r) => { const row = el("div", "kv"); row.append(el("span", null, r.name), el("span", "num", rm(r.sen) + (r.pct != null ? " · " + Math.round(r.pct) + "%" : ""))); box.append(row); });
+    };
+    kvList($("st-in"), d.inCats, "No money in logged this month.");
+    kvList($("st-from"), d.from, "No spending logged this month.");
+  }
+
+  function render() { renderMoney(); renderTransfers(); renderStatement(); }
+
+  // ---------- tabs ----------
+  let viewBooted = false;
+  function showView() {
+    const views = ["money", "transfers", "statement"];
+    const h = location.hash.slice(1);
+    let v = views.includes(h) ? h : "transfers";
+    if (!viewBooted) {
+      // The app always opens on Transfers.
+      viewBooted = true; v = "transfers";
+      if (h && h !== "transfers") { try { history.replaceState(null, "", "#transfers"); } catch (e) {} }
+    }
+    views.forEach((x) => { $("view-" + x).hidden = x !== v; $("tab-" + x).removeAttribute("aria-current"); });
+    $("month-nav").hidden = v === "money";
+    $("tab-" + v).setAttribute("aria-current", "page");
+    lsSet("duit-tab", v);
+  }
+  window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
+
+  // ---------- writes ----------
+  async function adjustBalances(deltas) {
+    // deltas: Map placeId -> value delta. Returns places after change.
+    const after = S.places.map((p) => ({ ...p }));
+    for (const [pid, d] of deltas) {
+      if (!d) continue;
+      const p = after.find((x) => x.id === pid); if (!p || p.needsBalance) continue;
+      p.balanceSen = applyValueDelta(p, d); p.updatedAt = new Date().toISOString();
+      await store.update("places", pid, { balanceSen: p.balanceSen, updatedAt: p.updatedAt });
+    }
+    return after;
+  }
+  async function snapshot(placesAfter) {
+    if (!placesAfter.length) return;
+    const t = totals(placesAfter);
+    try { await store.set("snapshots", thisMonth(), { month: thisMonth(), assetsSen: t.assets, debtsSen: t.debts, netSen: t.net, at: new Date().toISOString() }); } catch (e) {}
+  }
+  function handleWriteError(err, errEl) {
+    const code = err && err.code;
+    if (code === "invalid_argument" && store.kind === "db") {
+      readOnly = true; $("save").disabled = true; $("p-save").disabled = true;
+      setStatus("This view can't save changes. Open the page while signed in to your own Claude account.", true);
+    } else if (code === "quota_exceeded") { errEl.textContent = "Storage is full. Delete some old entries and try again."; errEl.hidden = false; }
+    else { errEl.textContent = "Couldn't save just now. Check your connection and try again."; errEl.hidden = false; }
+  }
+
+  // ---------- transfer form ----------
+  let delTimer = null;
+  function armDelete(btn) { if (btn.dataset.armed) return true; btn.dataset.armed = "1"; btn.textContent = "Tap again to delete"; clearTimeout(delTimer); delTimer = setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "Delete"; }, 3000); return false; }
+  function disarm(btn) { clearTimeout(delTimer); btn.dataset.armed = ""; btn.textContent = "Delete"; }
+
+  function resetForm() {
+    editingId = null;
+    $("amount").value = ""; $("note").value = "";
+    $("dir-out").checked = true;
+    $("date").value = todayStr();
+    configureForm(false);
+    $("form-title").textContent = "Record a Transfer";
+    $("save").textContent = "Add transfer";
+    $("cancel").hidden = true; $("del").hidden = true; disarm($("del"));
+    $("err").hidden = true;
+  }
+  function startEdit(t) {
+    editingId = t.id;
+    $(t.dir === "in" ? "dir-in" : t.dir === "move" ? "dir-move" : "dir-out").checked = true;
+    configureForm(false);
+    fillCategories(t.dir, t.category);
+    if (t.fromId) fillPlaceSelect($("from"), t.dir !== "move", "Not linked to a place", t.fromId);
+    if (t.toId) fillPlaceSelect($("to"), t.dir !== "move", "Not linked to a place", t.toId);
+    $("amount").value = moneyText(t.amountSen);
+    $("date").value = t.date;
+    $("method").value = t.method || "Other";
+    $("note").value = t.note || "";
+    $("form-title").textContent = "Edit Transfer";
+    $("save").textContent = "Save changes";
+    $("cancel").hidden = false; $("del").hidden = false; disarm($("del"));
+    $("err").hidden = true;
+    renderTransfers();
+    $("form").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (readOnly || !store || busy) return;
+    const errEl = $("err"); errEl.hidden = true;
+    const show = (m) => { errEl.textContent = m; errEl.hidden = false; };
+    const sen = parseAmount($("amount").value);
+    if (sen == null) { show("Enter an amount in ringgit, like 25 or 25.50."); $("amount").focus(); return; }
+    const date = $("date").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { show("Pick a date."); return; }
+    const dir = currentDir();
+    const body = { amountSen: sen, dir, date, method: $("method").value, note: $("note").value.trim().slice(0, 80) };
+    const fromV = $("from").value, toV = $("to").value;
+    if (dir === "move") {
+      if (!fromV || !toV) { show("Pick where the money moves from and to."); return; }
+      if (fromV === toV) { show("From and To must be different places."); return; }
+      body.category = "Move";
+    } else body.category = $("category").value;
+    if (dir === "out") lsSet("duit-last-from", fromV);
+    if (dir === "in") lsSet("duit-last-into", toV);
+    if (dir === "move") { lsSet("duit-last-from", fromV); lsSet("duit-last-to", toV); }
+    busy = true;
+    try {
+      if (dir !== "in" && fromV) body.fromId = await resolvePlace(fromV);
+      if (dir !== "out" && toV) body.toId = await resolvePlace(toV);
+    } catch (err) { busy = false; handleWriteError(err, errEl); return; }
+    busy = false;
+    if (dir === "out" && fromV) lsSet("duit-last-from", body.fromId);
+    if (dir === "in" && toV) lsSet("duit-last-into", body.toId);
+    if (dir === "move") { lsSet("duit-last-from", body.fromId); lsSet("duit-last-to", body.toId); }
+    const old = editingId ? S.transfers.find((x) => x.id === editingId) : null;
+    body.createdAt = old && old.createdAt ? old.createdAt : new Date().toISOString();
+    if (old) body.updatedAt = new Date().toISOString();
+    const deltas = new Map();
+    effects(old).forEach(([p, d]) => deltas.set(p, (deltas.get(p) || 0) - d));
+    effects(body).forEach(([p, d]) => deltas.set(p, (deltas.get(p) || 0) + d));
+    busy = true; $("save").disabled = true;
+    try {
+      await store.set("transfers", editingId || store.newId(), body);
+      const after = await adjustBalances(deltas);
+      if ([...deltas.values()].some(Boolean)) await snapshot(after);
+      month = date.slice(0, 7);
+      const keepDir = dir;
+      resetForm();
+      if (keepDir === "in") { $("dir-in").checked = true; configureForm(false); }
+      render();
+    } catch (err) { handleWriteError(err, errEl); }
+    finally { busy = false; if (!readOnly) $("save").disabled = false; }
+  });
+  $("cancel").addEventListener("click", () => { resetForm(); renderTransfers(); });
+  $("show-all").addEventListener("click", () => { selDay = null; renderTransfers(); });
+  $("del").addEventListener("click", async () => {
+    if (!armDelete($("del"))) return;
+    const t = S.transfers.find((x) => x.id === editingId); if (!t || !store || busy) return;
+    busy = true;
+    try {
+      await store.remove("transfers", t.id);
+      const deltas = new Map(); effects(t).forEach(([p, d]) => deltas.set(p, (deltas.get(p) || 0) - d));
+      const after = await adjustBalances(deltas);
+      if (deltas.size) await snapshot(after);
+      resetForm(); render();
+    } catch (err) { handleWriteError(err, $("err")); }
+    finally { busy = false; }
+  });
+  document.querySelectorAll('input[name="dir"]').forEach((r) => r.addEventListener("change", () => configureForm(false)));
+  const shiftMonth = (k) => { const d = parseDate(month + "-01"); d.setMonth(d.getMonth() + k); month = d.getFullYear() + "-" + pad(d.getMonth() + 1); renderTransfers(); renderStatement(); };
+  $("prev").addEventListener("click", () => shiftMonth(-1));
+  $("next").addEventListener("click", () => shiftMonth(1));
+
+  // ---------- place form ----------
+  function syncPlaceKind() {
+    const debt = DEBT_KINDS.has($("p-kind").value);
+    $("p-purpose-field").hidden = debt;
+    $("p-balance-label").textContent = debt ? "Amount still owed (RM)" : "Current balance (RM)";
+    const gold = $("p-kind").value === "gold";
+    ["g-grams-field", "g-sell-field", "g-buy-field", "g-calc"].forEach((id) => { $(id).hidden = !gold; });
+    $("p-balance-field").hidden = gold;
+    if (gold) goldCalc();
+  }
+  const parseGrams = (raw) => { let t = String(raw).replace(/\s/g, ""); t = /^\d*,\d{1,6}g?$/i.test(t) ? t.replace(",", ".") : t.replace(/,/g, ""); t = t.replace(/g$/i, ""); if (!/^\d+(\.\d{0,6})?$|^\.\d{1,6}$/.test(t)) return null; const g = parseFloat(t); return g >= 0 && g < 1e6 ? g : null; };
+  const gramsText = (g) => (Math.round(g * 1e6) / 1e6).toLocaleString("en-MY", { maximumFractionDigits: 6 }) + " g";
+  function goldGain(grams, sellSen, buySen) {
+    if (!buySen || !grams) return null;
+    const cost = Math.round(grams * buySen), val = Math.round(grams * sellSen), diff = val - cost;
+    return { diff, pct: cost ? (diff / cost) * 100 : 0 };
+  }
+  function goldCalc() {
+    const out = $("g-calc");
+    const g = parseGrams($("g-grams").value), sell = parseAmount($("g-sell").value);
+    const buy = $("g-buy").value.trim() ? parseAmount($("g-buy").value) : null;
+    if (g == null || !sell) { out.textContent = "Type your grams and today's sell price to see what your gold is worth."; out.className = "gcalc full muted"; return; }
+    out.className = "gcalc full"; out.replaceChildren("Worth about " + rm(Math.round(g * sell)));
+    const gn = goldGain(g, sell, buy);
+    if (gn) out.append(" ", el("small", gn.diff >= 0 ? "gain" : "loss", "(" + (gn.diff >= 0 ? "profit " : "loss ") + rm(Math.abs(gn.diff)) + ", " + (gn.diff >= 0 ? "+" : "−") + Math.abs(gn.pct).toFixed(1) + "%)"));
+  }
+  ["g-grams", "g-sell", "g-buy"].forEach((id) => $(id).addEventListener("input", goldCalc));
+  function openPlaceForm(p, preset) {
+    editingPlaceId = p ? p.id : null;
+    const src = p || preset || {};
+    $("p-form").hidden = false; $("p-open").hidden = true;
+    $("p-name").value = src.name || "";
+    $("p-kind").value = src.kind || "bank";
+    $("p-purpose").value = src.purpose || DEFAULT_PURPOSE[src.kind || "bank"] || "savings";
+    $("p-balance").value = p ? moneyText(Number(p.balanceSen) || 0) : "";
+    $("g-grams").value = p && p.grams != null ? String(p.grams) : "";
+    $("g-sell").value = p && p.sellPerGramSen ? moneyText(p.sellPerGramSen) : "";
+    $("g-buy").value = p && p.buyPerGramSen ? moneyText(p.buyPerGramSen) : "";
+    $("p-save").textContent = p ? "Save" : "Add account";
+    $("p-pick-field").hidden = !!p; renderBankPick();
+    $("p-del").hidden = !p; disarm($("p-del"));
+    $("p-err").hidden = true;
+    syncPlaceKind();
+    renderMoney();
+    $("p-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    if (p || src.name) setTimeout(() => ($("p-kind").value === "gold" ? $("g-grams") : $("p-balance")).focus({ preventScroll: true }), 250);
+  }
+  function closePlaceForm() { editingPlaceId = null; $("p-form").hidden = true; $("p-open").hidden = false; renderMoney(); }
+  $("p-open").addEventListener("click", () => openPlaceForm(null));
+  $("p-cancel").addEventListener("click", closePlaceForm);
+  function renderBankPick() {
+    const box = $("p-pick"); box.replaceChildren();
+    const cur = $("p-name").value.trim().toLowerCase();
+    BANKS.forEach(([n, k]) => {
+      const b = el("button"); b.type = "button";
+      b.setAttribute("aria-pressed", String(cur === n.toLowerCase()));
+      b.append(markFor(n, k), el("span", "t", n));
+      b.addEventListener("click", () => {
+        $("p-name").value = n; $("p-kind").value = k; $("p-purpose").value = DEFAULT_PURPOSE[k] || "spending"; syncPlaceKind(); renderBankPick();
+        (k === "gold" ? $("g-grams") : $("p-balance")).focus({ preventScroll: true });
+      });
+      box.append(b);
+    });
+    const o = el("button", "other", "Other: type a name"); o.type = "button";
+    o.addEventListener("click", () => { $("p-name").value = ""; renderBankPick(); $("p-name").focus(); });
+    box.append(o);
+  }
+  $("p-name").addEventListener("input", () => {
+    const k = PRESET_KIND[$("p-name").value.trim().toLowerCase()];
+    if (k && !editingPlaceId) { $("p-kind").value = k; $("p-purpose").value = DEFAULT_PURPOSE[k] || "spending"; syncPlaceKind(); }
+    renderBankPick();
+  });
+  $("p-kind").addEventListener("change", () => { if (!editingPlaceId) $("p-purpose").value = DEFAULT_PURPOSE[$("p-kind").value] || "savings"; syncPlaceKind(); });
+  $("p-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (readOnly || !store || busy) return;
+    const errEl = $("p-err"); errEl.hidden = true;
+    const show = (m) => { errEl.textContent = m; errEl.hidden = false; };
+    const name = $("p-name").value.trim().slice(0, 40);
+    if (!name) { show("Give this place a name, like “Maybank savings”."); $("p-name").focus(); return; }
+    const kind = $("p-kind").value;
+    let bal, goldF = null;
+    if (kind === "gold") {
+      const g = parseGrams($("g-grams").value);
+      if (g == null) { show("Enter how many grams you hold, like 12.5."); $("g-grams").focus(); return; }
+      const sell = parseAmount($("g-sell").value);
+      if (!sell) { show("Enter today's sell price per gram in ringgit, like 520.00."); $("g-sell").focus(); return; }
+      const buy = $("g-buy").value.trim() ? parseAmount($("g-buy").value) : null;
+      if ($("g-buy").value.trim() && !buy) { show("Enter your average buy price per gram, like 480.00, or leave it empty."); $("g-buy").focus(); return; }
+      bal = Math.round(g * sell); goldF = { grams: g, sellPerGramSen: sell, buyPerGramSen: buy };
+    } else {
+      bal = $("p-balance").value.trim() === "" ? 0 : parseAmount($("p-balance").value, true);
+      if (bal == null) { show("Enter the balance in ringgit, like 1500 or 1500.50."); $("p-balance").focus(); return; }
+    }
+    const old = editingPlaceId ? placeById(editingPlaceId) : null;
+    const body = { name, kind, purpose: DEBT_KINDS.has(kind) ? "debt" : $("p-purpose").value, balanceSen: bal, ...(goldF || {}),
+      createdAt: old && old.createdAt ? old.createdAt : new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const id = editingPlaceId || store.newId();
+    busy = true; $("p-save").disabled = true;
+    try {
+      await store.set("places", id, body);
+      const after = S.places.filter((x) => x.id !== id).concat([{ id, ...body }]);
+      await snapshot(after);
+      closePlaceForm(); configureForm(true); render();
+    } catch (err) { handleWriteError(err, errEl); }
+    finally { busy = false; if (!readOnly) $("p-save").disabled = false; }
+  });
+  $("p-del").addEventListener("click", async () => {
+    if (!armDelete($("p-del"))) return;
+    const id = editingPlaceId; if (!id || !store || busy) return;
+    busy = true;
+    try {
+      await store.remove("places", id);
+      await snapshot(S.places.filter((x) => x.id !== id));
+      closePlaceForm(); configureForm(true); render();
+    } catch (err) { handleWriteError(err, $("p-err")); }
+    finally { busy = false; }
+  });
+
+  // ---------- settings ----------
+  async function saveSettings(patch) {
+    if (!store || readOnly) return;
+    const next = { ...S.settings, ...patch };
+    S.settings = next; renderMoney();
+    try { await store.setSettings(next); } catch (e) {}
+  }
+
+  // ---------- CSV export ----------
+  const csvCell = (v) => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const toCsv = (rows) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  function transfersCsv() {
+    const rows = [["Date", "Type", "Amount (RM)", "Category", "From", "To", "How", "Note"]];
+    validTransfers().sort((a, b) => a.date.localeCompare(b.date)).forEach((t) => rows.push([
+      t.date, t.dir === "in" ? "Money in" : t.dir === "move" ? "Move" : "Money out", (t.amountSen / 100).toFixed(2),
+      t.dir === "move" ? "" : t.category || "", t.fromId ? placeName(t.fromId) : "", t.toId ? placeName(t.toId) : "", t.method || "", t.note || ""]));
+    return toCsv(rows);
+  }
+  function placesCsv() {
+    const rows = [["Place", "Type", "Used for", "Balance (RM)", "Counts toward net worth (RM)", "Last updated"]];
+    placesSorted().forEach((p) => { const b = Number(p.balanceSen) || 0; rows.push([p.name, KINDS[p.kind] || "", isDebt(p) ? "Money I owe" : PURPOSE_NAME[p.purpose] || "", (b / 100).toFixed(2), ((isDebt(p) ? -b : b) / 100).toFixed(2), p.updatedAt ? p.updatedAt.slice(0, 10) : ""]); });
+    const t = totals(S.places);
+    rows.push([], ["Net worth", "", "", "", (t.net / 100).toFixed(2), todayStr()]);
+    return toCsv(rows);
+  }
+  // Opens the iPhone share sheet (choose Save to Files for iCloud Drive, Google Drive or OneDrive); falls back to a normal download.
+  async function saveFile(filename, data, type, msg) {
+    const blob = new Blob([data], { type });
+    try {
+      const file = new File([blob], filename, { type });
+      if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        msg.textContent = "Done. If you chose Save to Files, " + filename + " is in the folder you picked."; msg.hidden = false; return true;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") { msg.textContent = "Cancelled."; msg.hidden = false; return true; }
+    }
+    try {
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      msg.textContent = "Downloaded " + filename + "."; msg.hidden = false; return true;
+    } catch (e) { return false; }
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function statementHtml(m) {
+    const d = statementData(m);
+    const row = (a, b, c) => "<tr><td>" + esc(a) + "</td><td class=n>" + esc(b) + "</td><td class=n>" + esc(c || "") + "</td></tr>";
+    const flow = !d.count ? "No entries" : d.net >= 0 ? "Positive cash flow" : "Negative cash flow";
+    let h = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Financial Tracker statement, " + esc(monthName(m)) + "</title>"
+      + "<style>body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#15211d;line-height:1.45}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:24px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6b66}table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #d5ddd9}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.flow{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700}.pos{background:#e2f3e9;color:#137a43}.neg{background:#f8e4e1;color:#b23a2b}p.small{color:#5d6b66;font-size:13px}</style></head><body>"
+      + "<h1>Statement: " + esc(monthName(m)) + "</h1><p><span class=\"flow " + (d.net >= 0 ? "pos" : "neg") + "\">" + esc(flow) + "</span></p><table>"
+      + row("Money in", rm(d.tin)) + row("Money out", rm(d.tout)) + row("Cash flow", (d.net < 0 ? "− " : "+ ") + rm(d.net)) + (d.rate != null ? row("Savings rate", d.rate + "%") : "") + (d.putAside ? row("Moved to savings / emergency fund / investing", rm(d.putAside)) : "") + "</table>"
+      + "<h2>Where the money went</h2><table>" + (d.outCats.length ? d.outCats.map((c) => row(c.name + (changeText(c, d.hasPrev) ? " (" + changeText(c, d.hasPrev) + ")" : ""), rm(c.sen), Math.round(c.pct) + "%")).join("") : row("No spending logged", "")) + "</table>"
+      + "<h2>Money in</h2><table>" + (d.inCats.length ? d.inCats.map((c) => row(c.name, rm(c.sen), Math.round(c.pct) + "%")).join("") : row("No money in logged", "")) + "</table>"
+      + "<h2>Paid from</h2><table>" + (d.from.length ? d.from.map((c) => row(c.name, rm(c.sen))).join("") : row("No spending logged", "")) + "</table>"
+      + "<p class=small>From Financial Tracker, made " + esc(todayStr()) + ". Moves between your own accounts are not counted as spending.</p></body></html>";
+    return h;
+  }
+  $("st-dl").addEventListener("click", async () => {
+    const msg = $("st-msg"); msg.hidden = true;
+    const ok = await saveFile("financial-tracker-statement-" + month + ".html", statementHtml(month), "text/html", msg);
+    if (!ok) { msg.textContent = "Downloading isn't available in this view. Open Financial Tracker in Safari or on a computer to download it."; msg.hidden = false; }
+  });
+  async function exportCsv(kind) {
+    const data = kind === "transfers" ? transfersCsv() : placesCsv();
+    const filename = "financial-tracker-" + kind + "-" + todayStr() + ".csv";
+    const msg = $("ex-msg"), out = $("ex-out");
+    msg.hidden = true; out.hidden = true;
+    if (await saveFile(filename, data, "text/csv", msg)) return;
+    out.value = data.replace(/^﻿/, ""); out.hidden = false;
+    msg.textContent = "Downloading isn't available here, so the CSV is below. Copy it into a Notes file or a spreadsheet.";
+    msg.hidden = false;
+    try { await navigator.clipboard.writeText(out.value); msg.textContent = "Copied the CSV. Paste it into Notes or a spreadsheet. It's also shown below."; } catch (e) { out.select(); }
+  }
+  $("ex-transfers").addEventListener("click", () => exportCsv("transfers"));
+  $("ex-places").addEventListener("click", () => exportCsv("places"));
+
+  // ---------- storage: saved on this device first, then synced to Google Drive ----------
+  // GOOGLE_CLIENT_ID comes from Google Cloud (APIs & Services > Credentials). Leave empty to turn sync off.
+  const GOOGLE_CLIENT_ID = "";
+  const DATA_KEY = "ft-data-v1", AUTH_KEY = "ft-google", STATE_KEY = "ft-oauth-state", COLS = ["transfers", "places", "snapshots"];
+  const DRIVE_FILE_NAME = "Financial Tracker Data.json";
+  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const nowIso = () => new Date().toISOString();
+  const emptyMeta = () => ({ tomb: { transfers: {}, places: {}, snapshots: {} }, settingsAt: "", dirty: false, lastSync: "" });
+  let meta = emptyMeta(), editSeq = 0;
+
+  function cleanData(d) {
+    const out = { settings: d && d.settings && typeof d.settings === "object" ? d.settings : {}, meta: emptyMeta() };
+    COLS.forEach((k) => { out[k] = Array.isArray(d && d[k]) ? d[k].filter((r) => r && typeof r.id === "string") : []; });
+    const m = (d && d.meta) || {};
+    COLS.forEach((k) => { if (m.tomb && m.tomb[k] && typeof m.tomb[k] === "object") out.meta.tomb[k] = { ...m.tomb[k] }; });
+    out.meta.settingsAt = typeof m.settingsAt === "string" ? m.settingsAt : "";
+    return out;
+  }
+  function currentData() {
+    return { app: "financial-tracker", version: 1, savedAt: nowIso(), transfers: S.transfers, places: S.places, snapshots: S.snapshots, settings: S.settings, meta: { tomb: meta.tomb, settingsAt: meta.settingsAt } };
+  }
+  function applyData(d) {
+    COLS.forEach((k) => { S[k] = d[k]; });
+    S.settings = d.settings;
+    meta.tomb = d.meta.tomb; meta.settingsAt = d.meta.settingsAt;
+  }
+  let saveWarned = false;
+  function persist() {
+    try {
+      localStorage.setItem(DATA_KEY, JSON.stringify({ ...currentData(), meta: { ...meta } }));
+      if (saveWarned) { saveWarned = false; showSync(); }
+    } catch (e) { saveWarned = true; setStatus("This phone couldn't save your latest change. Free up some storage, then try again.", true); }
+  }
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(DATA_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw), c = cleanData(d);
+      applyData(c);
+      meta.dirty = !!(d.meta && d.meta.dirty); meta.lastSync = (d.meta && d.meta.lastSync) || "";
+    } catch (e) {}
+  }
+
+  // Newest edit wins per entry; a deletion wins over any edit made before it.
+  function mergeData(a, b) {
+    const out = { settings: {}, meta: { tomb: {}, settingsAt: "" } };
+    COLS.forEach((k) => {
+      const tomb = { ...a.meta.tomb[k] };
+      Object.entries(b.meta.tomb[k]).forEach(([id, t]) => { if (!tomb[id] || t > tomb[id]) tomb[id] = t; });
+      const byId = new Map();
+      a[k].concat(b[k]).forEach((r) => { const cur = byId.get(r.id); if (!cur || String(r._m || "") > String(cur._m || "")) byId.set(r.id, r); });
+      out[k] = [...byId.values()].filter((r) => !(tomb[r.id] && tomb[r.id] >= String(r._m || "")));
+      out.meta.tomb[k] = tomb;
+    });
+    const useB = b.meta.settingsAt > a.meta.settingsAt;
+    out.settings = useB ? b.settings : a.settings;
+    out.meta.settingsAt = useB ? b.meta.settingsAt : a.meta.settingsAt;
+    return out;
+  }
+
+  function changed() { editSeq++; meta.dirty = true; persist(); scheduleSync(2500); }
+  const upsert = (c, id, body) => { const i = S[c].findIndex((x) => x.id === id); if (i >= 0) S[c][i] = { id, ...body }; else S[c].push({ id, ...body }); };
+  function localStore() {
+    return {
+      kind: "local",
+      newId: () => "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      async set(c, id, body) { upsert(c, id, { ...body, _m: nowIso() }); delete meta.tomb[c][id]; changed(); },
+      async update(c, id, patch) { const x = S[c].find((y) => y.id === id); if (x) Object.assign(x, patch, { _m: nowIso() }); changed(); },
+      async remove(c, id) { S[c] = S[c].filter((x) => x.id !== id); meta.tomb[c][id] = nowIso(); changed(); },
+      async setSettings(body) { S.settings = body; meta.settingsAt = nowIso(); changed(); }
+    };
+  }
+
+  // ---------- Google sign-in (OAuth redirect; no password ever reaches this app) ----------
+  const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, "");
+  function getAuth() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) { return null; } }
+  function setAuth(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+  const tokenOk = (a) => !!(a && a.token && Date.now() < a.exp);
+  function googleSignIn(silent) {
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { localStorage.setItem(STATE_KEY, JSON.stringify({ state, silent: !!silent })); } catch (e) {}
+    const a = getAuth();
+    const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: appUrl(), response_type: "token", scope: DRIVE_SCOPE, include_granted_scopes: "true", state });
+    if (silent) p.set("prompt", "none");
+    if (a && a.email) p.set("login_hint", a.email);
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + p.toString());
+  }
+  // Runs on load: picks up the token Google sends back in the address (after #).
+  const bootHash = location.hash; // read before the tab switcher rewrites the address
+  function readSignInReturn() {
+    const h = new URLSearchParams(bootHash.slice(1));
+    if (!h.has("access_token") && !h.has("error")) return null;
+    history.replaceState(null, "", location.pathname + location.search + "#transfers");
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); localStorage.removeItem(STATE_KEY); } catch (e) {}
+    if (!saved || h.get("state") !== saved.state) return { error: "state" };
+    if (h.get("error")) return { error: h.get("error"), silent: saved.silent };
+    setAuth({ ...(getAuth() || {}), on: true, token: h.get("access_token"), exp: Date.now() + (Number(h.get("expires_in")) || 3600) * 1000 - 60000 });
+    return { ok: true };
+  }
+
+  // ---------- Google Drive ----------
+  async function gfetch(url, opts) {
+    const a = getAuth();
+    if (!tokenOk(a)) { const e = new Error("auth"); e.code = "auth"; throw e; }
+    const o = opts || {};
+    const r = await fetch(url, { ...o, headers: { ...(o.headers || {}), Authorization: "Bearer " + a.token } });
+    if (r.status === 401) { setAuth({ ...a, token: null, exp: 0 }); const e = new Error("auth"); e.code = "auth"; throw e; }
+    if (!r.ok) { const e = new Error("http " + r.status); e.code = "http"; e.status = r.status; throw e; }
+    return r;
+  }
+  async function findDriveFile() {
+    const q = "name = '" + DRIVE_FILE_NAME + "' and trashed = false";
+    const r = await gfetch("https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&fields=files(id)&q=" + encodeURIComponent(q));
+    const j = await r.json();
+    return j.files && j.files[0] ? j.files[0].id : null;
+  }
+  async function downloadDrive(id) {
+    const r = await gfetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "?alt=media");
+    return r.json();
+  }
+  async function uploadDrive(id, data) {
+    const body = JSON.stringify(data);
+    if (id) {
+      await gfetch("https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(id) + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+      return id;
+    }
+    const b = "ft" + Math.random().toString(36).slice(2);
+    const multi = "--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: "application/json" })
+      + "\r\n--" + b + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + b + "--";
+    const r = await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: multi });
+    return (await r.json()).id;
+  }
+
+  // ---------- sync ----------
+  let syncing = false, syncAgain = false, syncTimer = null, syncState = "", syncError = "";
+  const syncOn = () => !!GOOGLE_CLIENT_ID && !!(getAuth() || {}).on;
+  function scheduleSync(ms) { if (!syncOn()) { showSync(); return; } clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), ms); }
+  async function syncNow() {
+    if (!syncOn()) { showSync(); return; }
+    if (!navigator.onLine) { syncState = "offline"; showSync(); return; }
+    if (!tokenOk(getAuth())) { syncState = "signin"; showSync(); return; }
+    if (syncing) { syncAgain = true; return; }
+    syncing = true; syncState = "syncing"; showSync();
+    try {
+      let a = getAuth();
+      if (!a.email) {
+        try { const j = await (await gfetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json(); setAuth({ ...getAuth(), email: j.user && j.user.emailAddress }); } catch (e) {}
+        a = getAuth();
+      }
+      // Look the file up each time, so a file moved to the bin is never written to again.
+      let remote = null;
+      const id = await findDriveFile();
+      if (id) remote = await downloadDrive(id);
+      const seq = editSeq;
+      const local = cleanData(currentData());
+      const merged = remote && remote.app === "financial-tracker" ? mergeData(local, cleanData(remote)) : local;
+      await uploadDrive(id, { ...currentDataFrom(merged) });
+      // keep anything typed while syncing
+      const final = editSeq === seq ? merged : mergeData(cleanData(currentData()), merged);
+      applyData(final);
+      meta.lastSync = nowIso();
+      if (editSeq === seq) meta.dirty = false;
+      persist();
+      syncState = "ok"; syncError = "";
+      configureForm(true); render();
+      if (meta.dirty) scheduleSync(1500);
+    } catch (e) {
+      syncState = e && e.code === "auth" ? "signin" : navigator.onLine ? "error" : "offline";
+      syncError = e && e.status ? " (code " + e.status + ")" : "";
+    } finally {
+      syncing = false; showSync();
+      if (syncAgain) { syncAgain = false; scheduleSync(800); }
+    }
+  }
+  function currentDataFrom(d) { return { app: "financial-tracker", version: 1, savedAt: nowIso(), transfers: d.transfers, places: d.places, snapshots: d.snapshots, settings: d.settings, meta: { tomb: d.meta.tomb, settingsAt: d.meta.settingsAt } }; }
+
+  const timeText = (iso) => { if (!iso) return ""; const d = new Date(iso), t = new Date(); const time = d.toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" }); return d.toDateString() === t.toDateString() ? "today at " + time : d.toLocaleDateString("en-MY", { day: "numeric", month: "short" }) + " at " + time; };
+  function showSync() {
+    const txt = $("sync-text"), on = syncOn(), a = getAuth() || {};
+    $("sync-connect").hidden = on || !GOOGLE_CLIENT_ID;
+    $("sync-now").hidden = !on;
+    $("sync-off").hidden = !on;
+    $("sync-now").disabled = syncing;
+    $("sync-now").textContent = syncState === "signin" ? "Sign In and Sync" : "Sync Now";
+    let line = "", top = "", warn = false;
+    if (!GOOGLE_CLIENT_ID) line = "Google Drive sync isn't set up in this copy of the app yet. Your data is saved on this device.";
+    else if (!on) line = "Not connected. Your data is saved on this device only. Connect Google Drive to back it up and use it on other devices.";
+    else {
+      const who = a.email ? "Connected to " + a.email + ". " : "Connected to Google Drive. ";
+      const last = meta.lastSync ? "Last synced " + timeText(meta.lastSync) + "." : "Not synced yet.";
+      if (syncState === "syncing") line = who + "Syncing…";
+      else if (syncState === "offline") { line = who + "You're offline. Changes are saved on this device and will sync when you're back online."; if (meta.dirty) top = "Offline. Your changes are saved on this device and will sync later."; }
+      else if (syncState === "signin") { line = who + last + " Google needs you to sign in again before the next sync."; if (meta.dirty) { top = "Changes not synced yet. Tap Sync Now on the Dashboard to sign in to Google."; warn = true; } }
+      else if (syncState === "error") { line = who + last + " The last sync didn't finish" + syncError + ". It will try again."; }
+      else line = who + last + (meta.dirty ? " Some changes are waiting to sync." : "");
+    }
+    txt.textContent = line;
+    setStatus(top, warn);
+  }
+
+  async function connect() {
+    loadLocal();
+    store = localStore();
+    configureForm(true); render();
+    const back = GOOGLE_CLIENT_ID ? readSignInReturn() : null;
+    if (back && back.error && !back.silent && back.error !== "state") { $("sync-msg").textContent = back.error === "access_denied" ? "Google sign-in was cancelled." : "Google sign-in didn't work (" + back.error + "). Try again."; $("sync-msg").hidden = false; }
+    if (back && back.error && back.silent) syncState = "signin";
+    showSync();
+    if (!syncOn()) return;
+    const a = getAuth();
+    if (tokenOk(a)) syncNow();
+    else if (navigator.onLine && !back) {
+      // Quietly renew Google's access when the app opens (Google allows about an hour per sign-in).
+      let tried = false; try { tried = sessionStorage.getItem("ft-silent") === "1"; sessionStorage.setItem("ft-silent", "1"); } catch (e) { tried = true; }
+      if (!tried) { googleSignIn(true); return; }
+      syncState = "signin"; showSync();
+    } else { syncState = navigator.onLine ? "signin" : "offline"; showSync(); }
+  }
+  window.addEventListener("online", () => scheduleSync(500));
+  window.addEventListener("offline", () => { if (syncOn()) { syncState = "offline"; showSync(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && syncOn() && tokenOk(getAuth())) scheduleSync(300); });
+  $("sync-connect").addEventListener("click", () => { if (!navigator.onLine) { $("sync-msg").textContent = "Connect to the internet first."; $("sync-msg").hidden = false; return; } googleSignIn(false); });
+  $("sync-now").addEventListener("click", () => {
+    $("sync-msg").hidden = true;
+    if (!navigator.onLine) { syncState = "offline"; showSync(); return; }
+    if (!tokenOk(getAuth())) { googleSignIn(false); return; }
+    syncNow();
+  });
+  $("sync-off").addEventListener("click", () => {
+    const btn = $("sync-off");
+    if (!btn.dataset.armed) { btn.dataset.armed = "1"; btn.textContent = "Tap again to disconnect"; setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "Disconnect"; }, 4000); return; }
+    btn.dataset.armed = ""; btn.textContent = "Disconnect";
+    const a = getAuth();
+    if (a && a.token) { try { fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(a.token), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" } }).catch(() => {}); } catch (e) {} }
+    setAuth(null); syncState = ""; showSync();
+    $("sync-msg").textContent = "Disconnected. Your data stays on this device, and the file in your Google Drive is kept."; $("sync-msg").hidden = false;
+  });
+
+  // ---------- backup file (iCloud Drive, OneDrive, Google Drive via the Files app) ----------
+  $("bk-save").addEventListener("click", async () => {
+    const msg = $("bk-msg"); msg.hidden = true;
+    const name = "financial-tracker-backup-" + todayStr() + ".json";
+    await saveFile(name, JSON.stringify(currentData(), null, 1), "application/json", msg);
+  });
+  let pendingRestore = null;
+  $("bk-restore").addEventListener("click", () => { $("bk-file").value = ""; $("bk-file").click(); });
+  $("bk-file").addEventListener("change", async () => {
+    const f = $("bk-file").files && $("bk-file").files[0]; const msg = $("bk-msg"); msg.hidden = true; $("bk-confirm").hidden = true;
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!d || d.app !== "financial-tracker" || !Array.isArray(d.transfers) || !Array.isArray(d.places)) throw new Error("bad");
+      pendingRestore = cleanData(d);
+      const when = d.savedAt ? " saved " + timeText(d.savedAt) : "";
+      $("bk-confirm-text").textContent = "This backup" + when + " has " + pendingRestore.places.length + " accounts and " + pendingRestore.transfers.length + " transfers. Replace everything in the app with it?";
+      $("bk-confirm").hidden = false;
+    } catch (e) { msg.textContent = "That file isn't a Financial Tracker backup."; msg.hidden = false; }
+  });
+  $("bk-cancel").addEventListener("click", () => { pendingRestore = null; $("bk-confirm").hidden = true; });
+  $("bk-yes").addEventListener("click", () => {
+    if (!pendingRestore) return;
+    const now = nowIso(), d = pendingRestore; pendingRestore = null;
+    // Stamp everything as new so the restore also wins on other synced devices.
+    const tomb = { transfers: {}, places: {}, snapshots: {} };
+    COLS.forEach((k) => {
+      const keep = new Set(d[k].map((r) => r.id));
+      S[k].forEach((r) => { if (!keep.has(r.id)) tomb[k][r.id] = now; });
+      d[k] = d[k].map((r) => ({ ...r, _m: now }));
+    });
+    applyData({ ...d, meta: { tomb, settingsAt: now } });
+    $("bk-confirm").hidden = true;
+    changed(); configureForm(true); render();
+    $("bk-msg").textContent = "Restored. " + d.places.length + " accounts and " + d.transfers.length + " transfers loaded."; $("bk-msg").hidden = false;
+  });
+
+  $("p-kind").dispatchEvent(new Event("change"));
+  showView();
+  resetForm();
+  render();
+  connect();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+})();
+</script>
+</body>
+</html>
