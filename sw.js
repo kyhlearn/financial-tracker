@@ -1,5 +1,5 @@
 // Financial Tracker service worker: keeps the app working offline.
-const VERSION = "ft-1.0.1";
+const VERSION = "ft-1.1.0";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "logos/ambank.png", "logos/asnb.png", "logos/bank-islam.png", "logos/cash.png", "logos/cimb.png", "logos/citi.png", "logos/gold.png",
   "logos/grab.png", "logos/hong-leong.png", "logos/hsbc.png", "logos/kwsp.png", "logos/maybank.png", "logos/moomoo.png", "logos/ocbc.png",
