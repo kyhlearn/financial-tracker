@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Financial Tracker</title>
 <meta name="description" content="A personal money tracker: accounts, transfers, net worth and monthly statements.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,6 +15,11 @@
 <meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
+<script>
+// Feel like an app: no pinch zoom, no double-tap zoom.
+["gesturestart", "gesturechange", "gestureend"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap">
@@ -285,6 +290,9 @@ footer { font-size: 0.78rem; color: var(--muted); }
 .restore-ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .restore-ask p { margin: 0 0 8px; }
 html { background: var(--bg); }
+html, body { overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+button, a, label, .chip, .btn { touch-action: manipulation; }
+:where(input, select, textarea) { font-size: max(16px, 1em); }
 </style>
 </head>
 <body>
