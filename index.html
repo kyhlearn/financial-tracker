@@ -95,11 +95,26 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 header h1 { font-size: 1.05rem; white-space: nowrap; }
 header .month { gap: 2px; }
 header .month button { width: 32px; height: 32px; }
-header .month span { min-width: 0; padding: 0 2px; font-size: 0.92rem; }
+header .month #month-label { min-width: 0; padding: 4px 6px; font-size: 0.92rem; }
 .month { display: flex; align-items: center; gap: 4px; }
 .month button { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
 .month button svg { width: 16px; height: 16px; display: block; }
-.month span { min-width: 110px; text-align: center; font-weight: 700; }
+.month #month-label { width: auto; height: auto; border: 0; border-radius: 10px; background: transparent; min-width: 110px; text-align: center; font-weight: 700; padding: 4px 6px; color: var(--ink); text-decoration: underline dotted color-mix(in srgb, var(--ink) 40%, transparent); text-underline-offset: 4px; }
+/* Month picker: two scroll wheels (month, year) in a bottom sheet */
+.mp-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.mp-backdrop[hidden] { display: none; }
+.mp-sheet { width: 100%; max-width: 560px; background: var(--paper); border-radius: 20px 20px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgb(0 0 0 / 0.25); }
+.mp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.mp-head strong { font-size: 1rem; }
+.mp-head .btn, .mp-head .btn.primary { flex: none; min-width: 96px; }
+.mp-wheels { position: relative; display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; height: 220px; }
+.mp-col { height: 220px; overflow-y: auto; scroll-snap-type: y mandatory; padding: 88px 0; box-sizing: border-box; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.mp-col::-webkit-scrollbar { display: none; }
+.mp-col div { height: 44px; line-height: 44px; text-align: center; scroll-snap-align: center; font-size: 1.15rem; color: var(--muted); cursor: pointer; font-family: var(--figures); }
+.mp-col div.on { color: var(--ink); font-weight: 700; }
+.mp-band { position: absolute; left: 0; right: 0; top: 88px; height: 44px; border-radius: 12px; background: var(--soft); z-index: -1; pointer-events: none; }
+.mp-wheels { isolation: isolate; }
 
 .status { font-size: 0.82rem; color: var(--muted); }
 .status.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 8px 12px; border-radius: 10px; }
@@ -313,7 +328,7 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
     <h1>Financial Tracker</h1>
     <div class="month" id="month-nav" aria-label="Choose month">
       <button type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
-      <span id="month-label">—</span>
+      <button type="button" id="month-label" aria-label="Choose month" aria-haspopup="dialog">—</button>
       <button type="button" id="next" aria-label="Next month"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
     </div>
   </header>
@@ -432,7 +447,7 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
         </div>
       </div>
       <p class="muted" id="bk-msg" hidden></p>
-      <p class="muted app-ver">App version 1.9 (29 Nov 2026)</p>
+      <p class="muted app-ver">App version 1.10 (29 Nov 2026)</p>
     </section>
 
     <section class="card">
@@ -544,6 +559,21 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
       <div class="actions"><button class="btn primary" type="button" id="st-dl">Download statement</button></div>
       <p class="muted" id="st-msg" hidden></p>
     </section>
+  </div>
+</div>
+
+<div class="mp-backdrop" id="mp" hidden>
+  <div class="mp-sheet" role="dialog" aria-modal="true" aria-labelledby="mp-title">
+    <div class="mp-head">
+      <button class="btn small ghost" type="button" id="mp-today">This Month</button>
+      <strong id="mp-title">Choose Month</strong>
+      <button class="btn small primary" type="button" id="mp-done">Done</button>
+    </div>
+    <div class="mp-wheels">
+      <div class="mp-band"></div>
+      <div class="mp-col" id="mp-m" aria-label="Month"></div>
+      <div class="mp-col" id="mp-y" aria-label="Year"></div>
+    </div>
   </div>
 </div>
 
@@ -1242,6 +1272,41 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
   const shiftMonth = (k) => { const d = parseDate(month + "-01"); d.setMonth(d.getMonth() + k); month = d.getFullYear() + "-" + pad(d.getMonth() + 1); renderTransfers(); renderStatement(); };
   $("prev").addEventListener("click", () => shiftMonth(-1));
   $("next").addEventListener("click", () => shiftMonth(1));
+
+  // ---------- month picker (scroll wheels) ----------
+  const MP_ROW = 44;
+  const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString("en-MY", { month: "long" }));
+  let mpYears = [];
+  const wheelIndex = (col) => Math.max(0, Math.min(col.children.length - 1, Math.round(col.scrollTop / MP_ROW)));
+  function markWheel(col) { const i = wheelIndex(col); [...col.children].forEach((d, k) => d.classList.toggle("on", k === i)); }
+  function fillWheel(col, labels, sel) {
+    col.innerHTML = "";
+    labels.forEach((t, i) => { const d = document.createElement("div"); d.textContent = t; d.addEventListener("click", () => col.scrollTo({ top: i * MP_ROW, behavior: "smooth" })); col.appendChild(d); });
+    col.scrollTop = sel * MP_ROW; markWheel(col);
+  }
+  function setWheels(ym) {
+    const [y, m] = ym.split("-").map(Number);
+    fillWheel($("mp-m"), MONTHS, m - 1);
+    fillWheel($("mp-y"), mpYears.map(String), Math.max(0, mpYears.indexOf(y)));
+  }
+  function openMonthPicker() {
+    const now = new Date().getFullYear(), cur = Number(month.slice(0, 4));
+    const first = validTransfers().reduce((a, t) => Math.min(a, Number(t.date.slice(0, 4)) || a), now);
+    const lo = Math.min(first, cur, now - 5), hi = Math.max(cur, now + 1);
+    mpYears = []; for (let y = lo; y <= hi; y++) mpYears.push(y);
+    $("mp").hidden = false;
+    setWheels(month);
+  }
+  function closeMonthPicker() { $("mp").hidden = true; }
+  ["mp-m", "mp-y"].forEach((id) => { const col = $(id); col.addEventListener("scroll", () => markWheel(col), { passive: true }); });
+  $("month-label").addEventListener("click", openMonthPicker);
+  $("mp-today").addEventListener("click", () => setWheels(thisMonth()));
+  $("mp-done").addEventListener("click", () => {
+    const m = wheelIndex($("mp-m")) + 1, y = mpYears[wheelIndex($("mp-y"))];
+    month = y + "-" + pad(m); closeMonthPicker(); renderTransfers(); renderStatement();
+  });
+  $("mp").addEventListener("click", (e) => { if (e.target === $("mp")) closeMonthPicker(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("mp").hidden) closeMonthPicker(); });
 
   // ---------- place form ----------
   function syncPlaceKind() {
