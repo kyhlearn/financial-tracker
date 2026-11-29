@@ -97,7 +97,8 @@ header .month { gap: 2px; }
 header .month button { width: 32px; height: 32px; }
 header .month span { min-width: 0; padding: 0 2px; font-size: 0.92rem; }
 .month { display: flex; align-items: center; gap: 4px; }
-.month button { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font-size: 1.1rem; }
+.month button { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.month button svg { width: 16px; height: 16px; display: block; }
 .month span { min-width: 110px; text-align: center; font-weight: 700; }
 
 .status { font-size: 0.82rem; color: var(--muted); }
@@ -311,9 +312,9 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
   <header>
     <h1>Financial Tracker</h1>
     <div class="month" id="month-nav" aria-label="Choose month">
-      <button type="button" id="prev" aria-label="Previous month">‹</button>
+      <button type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
       <span id="month-label">—</span>
-      <button type="button" id="next" aria-label="Next month">›</button>
+      <button type="button" id="next" aria-label="Next month"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
     </div>
   </header>
 
@@ -431,7 +432,7 @@ body.kb-open nav.tabs { position: static; margin: 18px auto 0; max-width: 560px;
         </div>
       </div>
       <p class="muted" id="bk-msg" hidden></p>
-      <p class="muted app-ver">App version 1.8 (29 Nov 2026)</p>
+      <p class="muted app-ver">App version 1.9 (29 Nov 2026)</p>
     </section>
 
     <section class="card">
